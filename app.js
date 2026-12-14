@@ -115,7 +115,10 @@
     return {
       level: "CET-4",
       activeTab: "translate",
+      trMode: "translate", // 'translate' | 'writing'
       selectedTrId: "cet4-tr-01",
+      selectedWrId: "cet4-wr-01",
+      showTrHints: false,
       selectedLsId: "cet4-ls-01",
       lsMode: "practice", // 'practice' | 'exam'
       ttsAccent: "en-US", // 'en-US' | 'en-GB'
@@ -123,11 +126,12 @@
       vocabStatusMap: {}, // { [wordLower]: 'known' | 'fuzzy' | 'review' }
       customBookWords: [], // 外部导入的自定义词包词条
       apiConfig: {
-        baseUrl: "https://open.bigmodel.cn/api/paas/v4",
+        baseUrl: "https://api.siliconflow.cn/v1",
         apiKey: "",
-        model: "glm-4.7-flash"
+        model: "Qwen/Qwen2.5-7B-Instruct"
       },
       customTranslations: [],
+      customWritings: [],
       customListenings: [],
       liveDrafts: {},
       trRecords: {},
@@ -153,8 +157,8 @@
       var loadedApi = Object.assign({}, def.apiConfig, parsed.apiConfig || {});
       if (
         !loadedApi.apiKey &&
-        loadedApi.baseUrl === "https://api.deepseek.com/v1" &&
-        loadedApi.model === "deepseek-chat"
+        ((loadedApi.baseUrl === "https://api.deepseek.com/v1" && loadedApi.model === "deepseek-chat") ||
+          (loadedApi.baseUrl === "https://open.bigmodel.cn/api/paas/v4" && loadedApi.model === "glm-4.7-flash"))
       ) {
         loadedApi.baseUrl = def.apiConfig.baseUrl;
         loadedApi.model = def.apiConfig.model;
@@ -162,7 +166,10 @@
       return {
         level: parsed.level === "CET-6" ? "CET-6" : "CET-4",
         activeTab: parsed.activeTab || "translate",
+        trMode: parsed.trMode === "writing" ? "writing" : "translate",
         selectedTrId: parsed.selectedTrId || "cet4-tr-01",
+        selectedWrId: parsed.selectedWrId || "cet4-wr-01",
+        showTrHints: Boolean(parsed.showTrHints),
         selectedLsId: parsed.selectedLsId || "cet4-ls-01",
         lsMode: parsed.lsMode === "exam" ? "exam" : "practice",
         ttsAccent: parsed.ttsAccent === "en-GB" ? "en-GB" : "en-US",
@@ -176,6 +183,7 @@
         customBookWords: Array.isArray(parsed.customBookWords) ? parsed.customBookWords : [],
         apiConfig: loadedApi,
         customTranslations: Array.isArray(parsed.customTranslations) ? parsed.customTranslations : [],
+        customWritings: Array.isArray(parsed.customWritings) ? parsed.customWritings : [],
         customListenings: Array.isArray(parsed.customListenings) ? parsed.customListenings : [],
         liveDrafts: parsed.liveDrafts || {},
         trRecords: parsed.trRecords || {},
@@ -447,6 +455,11 @@
       state.selectedTrId = trList[0].id;
     }
 
+    var wrList = getWritingsForLevel(newLevel);
+    if (wrList.length && !findWritingById(state.selectedWrId, newLevel)) {
+      state.selectedWrId = wrList[0].id;
+    }
+
     var lsList = getListeningsForLevel(newLevel);
     if (lsList.length && !findListeningById(state.selectedLsId, newLevel)) {
       state.selectedLsId = lsList[0].id;
@@ -474,7 +487,7 @@
     var s = String(raw || "")
       .trim()
       .replace(/[\s\u200B-\u200D\uFEFF\u3000"']+/g, "");
-    if (!s) return "https://open.bigmodel.cn/api/paas/v4";
+    if (!s) return "https://api.siliconflow.cn/v1";
     if (!/^https?:\/\//i.test(s)) {
       s = "https://" + s;
     }
@@ -778,6 +791,10 @@
   /* ==========================================================================
      模块 01 // 翻译精练 + 编辑红笔改稿风 + AI 出题
      ========================================================================== */
+  function isWritingMode() {
+    return state.trMode === "writing";
+  }
+
   function getAllTranslations() {
     return window.CET_DATA.translations.concat(state.customTranslations || []);
   }
@@ -797,6 +814,57 @@
       if (all[i].id === id) return all[i];
     }
     return null;
+  }
+
+  function getAllWritings() {
+    return (window.CET_DATA.writings || []).concat(state.customWritings || []);
+  }
+
+  function getWritingsForLevel(lvl) {
+    var all = getAllWritings();
+    var res = [];
+    for (var i = 0; i < all.length; i++) {
+      if (all[i].level === lvl) res.push(all[i]);
+    }
+    return res;
+  }
+
+  function findWritingById(id, lvl) {
+    var all = lvl ? getWritingsForLevel(lvl) : getAllWritings();
+    for (var i = 0; i < all.length; i++) {
+      if (all[i].id === id) return all[i];
+    }
+    return null;
+  }
+
+  function getActiveTrList(lvl) {
+    return isWritingMode() ? getWritingsForLevel(lvl) : getTranslationsForLevel(lvl);
+  }
+
+  function getCurrentTrItem() {
+    return isWritingMode()
+      ? findWritingById(state.selectedWrId, state.level)
+      : findTranslationById(state.selectedTrId, state.level);
+  }
+
+  function setCurrentTrId(id) {
+    if (isWritingMode()) state.selectedWrId = id;
+    else state.selectedTrId = id;
+  }
+
+  function updateTrWordCountDisplay(text) {
+    var el = document.getElementById("trWordCount");
+    if (!el) return;
+    var cnt = countEnglishWords(text);
+    if (isWritingMode()) {
+      var minW = state.level === "CET-6" ? 150 : 120;
+      var maxW = state.level === "CET-6" ? 200 : 180;
+      el.textContent = cnt + " WORDS · 考纲 " + minW + "-" + maxW;
+      el.classList.toggle("word-count-in-range", cnt >= minW && cnt <= maxW);
+    } else {
+      el.textContent = cnt + " WORDS";
+      el.classList.remove("word-count-in-range");
+    }
   }
 
   function countEnglishWords(str) {
@@ -918,13 +986,25 @@
   }
 
   function renderTranslateModule() {
-    var list = getTranslationsForLevel(state.level);
+    var writingMode = isWritingMode();
+    var btnModeTr = document.getElementById("btnTrModeTranslate");
+    var btnModeWr = document.getElementById("btnTrModeWriting");
+    var modeSub = document.getElementById("trModeSubtitle");
+    if (btnModeTr) btnModeTr.classList.toggle("active", !writingMode);
+    if (btnModeWr) btnModeWr.classList.toggle("active", writingMode);
+    if (modeSub) {
+      modeSub.textContent = writingMode
+        ? "ESSAY WRITING // 四六级命题写作（议论文 · 书信 · 图表题） · 考纲字数实时监测"
+        : "PARAGRAPH TRANSLATION // 汉译英段落精练 · 支持红笔批改与范文积累";
+    }
+
+    var list = getActiveTrList(state.level);
     if (!list.length) return;
 
-    var current = findTranslationById(state.selectedTrId, state.level);
+    var current = getCurrentTrItem();
     if (!current) {
       current = list[0];
-      state.selectedTrId = current.id;
+      setCurrentTrId(current.id);
     }
 
     // 1. 渲染左侧题目目录与状态
@@ -937,7 +1017,7 @@
       var isDone = Boolean(rec && rec.review);
       if (isDone) doneCount++;
       var noLabel = q.no || String(i + 1).padStart(2, "0");
-      var statusText = isDone ? "已练 · " + rec.review.score + "分" : "未做";
+      var statusText = isDone ? "已练 · " + rec.review.score + "分" : q.genre ? q.genre : "未做";
       itemsHtml.push(
         '<button type="button" class="q-index-item ' +
           (q.id === current.id ? "active" : "") +
@@ -964,20 +1044,46 @@
     document.getElementById("trProgressSummary").textContent =
       doneCount + " / " + list.length + " 已练";
 
-    // 2. 渲染右侧破格衬线题号、标题、原文与提示词
+    // 2. 渲染右侧破格衬线题号、标题、原文与关键词提示开关
     var idxInLevel = list.indexOf(current);
     var displayNo = current.no || String(idxInLevel + 1).padStart(2, "0");
     document.getElementById("trCurrentNo").textContent = "No. " + displayNo;
     document.getElementById("trCurrentMeta").textContent =
-      current.level + " // " + (current.source || "自定义练习");
+      current.level + " // " + (current.source || (writingMode ? "命题写作" : "自定义练习"));
     document.getElementById("trCurrentTitle").textContent = current.title;
     document.getElementById("trCurrentChinese").textContent = current.chinese;
+
+    var wrDirEl = document.getElementById("trWritingDirections");
+    if (wrDirEl) {
+      if (writingMode && current.promptEn) {
+        wrDirEl.innerHTML = wrapWords(current.promptEn);
+        wrDirEl.classList.remove("hidden");
+      } else {
+        wrDirEl.innerHTML = "";
+        wrDirEl.classList.add("hidden");
+      }
+    }
+
+    var msEyebrow = document.getElementById("trManuscriptEyebrow");
+    if (msEyebrow) {
+      msEyebrow.textContent = writingMode
+        ? "MANUSCRIPT // 英文作文稿（任意英文词双击或点选可秒查）"
+        : "MANUSCRIPT // 英文译稿（任意英文词双击或点选可秒查）";
+    }
 
     var delBtn = document.getElementById("btnDeleteCustomTr");
     delBtn.classList.toggle("hidden", !current.custom);
 
+    var hintsToggleBtn = document.getElementById("btnToggleTrHints");
+    var hasHints = Boolean(current.hints && current.hints.length);
+    if (hintsToggleBtn) {
+      hintsToggleBtn.textContent = "关键词提示: " + (state.showTrHints ? "ON" : "OFF");
+      hintsToggleBtn.classList.toggle("active", Boolean(state.showTrHints));
+      hintsToggleBtn.disabled = !hasHints;
+    }
+
     var hintsEl = document.getElementById("trCurrentHints");
-    if (current.hints && current.hints.length) {
+    if (hasHints && state.showTrHints) {
       var hHtml = [];
       for (var h = 0; h < current.hints.length; h++) {
         hHtml.push(
@@ -1005,7 +1111,10 @@
         : "";
     var draftInput = document.getElementById("trDraftInput");
     draftInput.value = draftVal;
-    document.getElementById("trWordCount").textContent = countEnglishWords(draftVal) + " WORDS";
+    draftInput.placeholder = writingMode
+      ? "在此撰写英文作文（建议按三段式展开，电脑端按 Ctrl + Enter 直接提交批改）..."
+      : "在此撰写英文译文... 电脑端按 Ctrl + Enter 直接提交批改。";
+    updateTrWordCountDisplay(draftVal);
 
     document.getElementById("trApiStateHint").textContent = hasApiKey()
       ? "API: " + (state.apiConfig.model || "READY")
@@ -1123,10 +1232,11 @@
       kpHtml.join("") || '<div class="sidebar-note">暂无提取短语</div>';
   }
 
-  /* 提交 AI 翻译批改（强容错：绝不清空用户译稿） */
+  /* 提交 AI 翻译或作文批改（强容错：绝不清空用户稿件） */
   async function handleSubmitTranslation() {
-    var current = findTranslationById(state.selectedTrId, state.level);
+    var current = getCurrentTrItem();
     if (!current) return;
+    var writingMode = isWritingMode();
 
     var draftInput = document.getElementById("trDraftInput");
     var userDraft = draftInput.value.trim();
@@ -1156,36 +1266,66 @@
     submitBtn.disabled = true;
     submitBtn.textContent = "红笔审阅中...";
 
-    var sysPrompt =
-      "你是严谨的中国大学英语" +
-      current.level +
-      "阅卷组组长。请按四六级段落翻译满分 15 分制批改用户译文，必须且只能返回纯 JSON 对象（不要输出 Markdown 代码块标记或额外寒暄），JSON 字段严格如下：\n" +
-      '{\n' +
-      '  "score": 12.5,\n' +
-      '  "comment": "总体评语（指出核心优点与主要扣分项，60字以内）",\n' +
-      '  "sentence_reviews": [\n' +
-      '    {\n' +
-      '      "chinese": "对应中文原句",\n' +
-      '      "user_translation": "对应的用户英文原句（保持用户原文以便前端做删除线比对）",\n' +
-      '      "is_good": false,\n' +
-      '      "issue_tag": "错误类型四字标签，如 主谓一致 / 时态错误 / 搭配不当 / 地道达意",\n' +
-      '      "explanation": "简明修改原因解析",\n' +
-      '      "corrected": "修改后的地道英文句"\n' +
-      "    }\n" +
-      "  ],\n" +
-      '  "high_score_version": "整段连贯高分参考译文",\n' +
-      '  "key_phrases": [\n' +
-      '    { "en": "核心英文短语", "zh": "中文释义", "example": "简短英文例句" }\n' +
-      "  ]\n" +
-      "}";
+    var sysPrompt = writingMode
+      ? "你是严谨的中国大学英语" +
+        current.level +
+        "作文阅卷组组长。请按四六级写作满分 15 分制（审题切题度、结构连贯性、词汇语法丰富度与字数要求）批改考生英文作文，必须且只能返回纯 JSON 对象（不要输出 Markdown 代码块标记），JSON 字段严格如下：\n" +
+        "{\n" +
+        '  "score": 12.5,\n' +
+        '  "comment": "总体评语（评价审题立意、段落衔接与主要扣分项，60字以内）",\n' +
+        '  "sentence_reviews": [\n' +
+        "    {\n" +
+        '      "chinese": "该句所属段落要点（如 首段立论 / 主体论证 / 尾段收束）",\n' +
+        '      "user_translation": "考生英文原句（保持原文以便前端画红笔删除线）",\n' +
+        '      "is_good": false,\n' +
+        '      "issue_tag": "四字诊断标签，如 词汇升级 / 语法修正 / 句式衔接 / 地道表达",\n' +
+        '      "explanation": "简明修改原因解析",\n' +
+        '      "corrected": "润色后的高分英文句"\n' +
+        "    }\n" +
+        "  ],\n" +
+        '  "high_score_version": "完整连贯的三段式高分参考范文",\n' +
+        '  "key_phrases": [\n' +
+        '    { "en": "高分写作表达", "zh": "中文释义", "example": "简短英文例句" }\n' +
+        "  ]\n" +
+        "}"
+      : "你是严谨的中国大学英语" +
+        current.level +
+        "阅卷组组长。请按四六级段落翻译满分 15 分制批改用户译文，必须且只能返回纯 JSON 对象（不要输出 Markdown 代码块标记或额外寒暄），JSON 字段严格如下：\n" +
+        "{\n" +
+        '  "score": 12.5,\n' +
+        '  "comment": "总体评语（指出核心优点与主要扣分项，60字以内）",\n' +
+        '  "sentence_reviews": [\n' +
+        "    {\n" +
+        '      "chinese": "对应中文原句",\n' +
+        '      "user_translation": "对应的用户英文原句（保持用户原文以便前端做删除线比对）",\n' +
+        '      "is_good": false,\n' +
+        '      "issue_tag": "错误类型四字标签，如 主谓一致 / 时态错误 / 搭配不当 / 地道达意",\n' +
+        '      "explanation": "简明修改原因解析",\n' +
+        '      "corrected": "修改后的地道英文句"\n' +
+        "    }\n" +
+        "  ],\n" +
+        '  "high_score_version": "整段连贯高分参考译文",\n' +
+        '  "key_phrases": [\n' +
+        '    { "en": "核心英文短语", "zh": "中文释义", "example": "简短英文例句" }\n' +
+        "  ]\n" +
+        "}";
 
-    var usrPrompt =
-      "【题目级别】" +
-      current.level +
-      "\n【中文原文】\n" +
-      current.chinese +
-      "\n\n【考生英文译稿】\n" +
-      userDraft;
+    var usrPrompt = writingMode
+      ? "【考试级别】" +
+        current.level +
+        " 命题写作\n【作文题目与要求】\n" +
+        current.title +
+        "\n" +
+        current.chinese +
+        (current.promptEn ? "\n" + current.promptEn : "") +
+        "\n\n【考生英文作文】\n" +
+        userDraft
+      : "【题目级别】" +
+        current.level +
+        "\n【中文原文】\n" +
+        current.chinese +
+        "\n\n【考生英文译稿】\n" +
+        userDraft;
 
     var capturedRaw = "";
     try {
@@ -1278,7 +1418,7 @@
   }
 
   function handleDemoTranslation() {
-    var current = findTranslationById(state.selectedTrId, state.level);
+    var current = getCurrentTrItem();
     if (!current) return;
 
     var draftInput = document.getElementById("trDraftInput");
@@ -1302,7 +1442,7 @@
       reviewToUse = buildCustomDemoReview(current, draftToUse);
     }
 
-    document.getElementById("trWordCount").textContent = countEnglishWords(draftToUse) + " WORDS";
+    updateTrWordCountDisplay(draftToUse);
     document.getElementById("trFaultBanner").classList.add("hidden");
 
     var existedBefore = Boolean(state.trRecords[current.id] && state.trRecords[current.id].review);
@@ -1374,8 +1514,9 @@
     var topic = sel === "custom" ? customKw || "传统文化" : sel;
     var statusEl = document.getElementById("aiGenStatus");
     var btn = document.getElementById("btnRunAiGenTr");
+    var writingMode = isWritingMode();
 
-    var nextIdx = getTranslationsForLevel(state.level).length + 1;
+    var nextIdx = getActiveTrList(state.level).length + 1;
     var nextNo = String(nextIdx).padStart(2, "0");
 
     if (!hasApiKey()) {
@@ -1385,18 +1526,29 @@
         : poolKeys[Math.floor(Math.random() * poolKeys.length)];
       var tpl = OFFLINE_GEN_POOL[pickKey];
       var offlineItem = {
-        id: "custom-tr-" + Date.now(),
+        id: (writingMode ? "custom-wr-" : "custom-tr-") + Date.now(),
         level: state.level,
         no: nextNo,
-        source: state.level + " 模拟新题 // " + pickKey,
+        genre: writingMode ? "议论文" : "",
+        source: state.level + (writingMode ? " 模拟写作 // " : " 模拟新题 // ") + pickKey,
         title: tpl.title,
-        chinese: tpl.chinese,
+        chinese: writingMode
+          ? "题目要求（议论文 · " + (state.level === "CET-6" ? "150-200" : "120-180") + " 词）：请围绕「" + tpl.title + "」阐述你的观点、社会意义与个人建议。"
+          : tpl.chinese,
+        promptEn: writingMode
+          ? "Directions: Write an essay on the topic of " + tpl.title + " (" + (state.level === "CET-6" ? "150-200" : "120-180") + " words)."
+          : "",
         hints: tpl.hints,
         reference: tpl.reference,
         custom: true
       };
-      state.customTranslations.push(offlineItem);
-      state.selectedTrId = offlineItem.id;
+      if (writingMode) {
+        state.customWritings.push(offlineItem);
+        state.selectedWrId = offlineItem.id;
+      } else {
+        state.customTranslations.push(offlineItem);
+        state.selectedTrId = offlineItem.id;
+      }
       saveAppState();
       document.getElementById("aiGenTrPanel").classList.add("hidden");
       statusEl.textContent = "";
@@ -1406,21 +1558,27 @@
     }
 
     btn.disabled = true;
-    statusEl.textContent = "正在按 " + state.level + " 难度命题...";
+    statusEl.textContent = "正在按 " + state.level + (writingMode ? " 写作" : " 翻译") + "难度命题...";
     var isCet6 = state.level === "CET-6";
     var wordLen = isCet6 ? "180~210字" : "140~165字";
     var difficultyGuide = isCet6
       ? "难度要求（CET-6 六级）：包含高密度长难句、无灵主语或名词化表达、较高比例的抽象书面词汇与地道政策/学术短语。"
       : "难度要求（CET-4 四级）：贴合大学英语四级核心词汇量，句式清晰流畅，重点考察基础时态、被动语态与常见固定搭配。";
-    var sysPrompt =
-      "你是中国大学英语四六级命题专家。请生成一道符合 " +
-      state.level +
-      " 考试标准与语体风格的段落汉译英新题（中文长度 " +
-      wordLen +
-      "）。" +
-      difficultyGuide +
-      "只返回纯 JSON 对象：\n" +
-      '{"title":"题目标题","chinese":"中文段落原文","hints":[{"zh":"难点中文词","en":"英文提示"}],"reference":"地道高分参考英文译文"}';
+    var sysPrompt = writingMode
+      ? "你是中国大学英语四六级写作命题专家。请生成一道符合 " +
+        state.level +
+        " 考纲的命题写作题（" +
+        (isCet6 ? "150-200词，议论文/书信/图表题" : "120-180词，议论文/书信/图表题") +
+        "）。只返回纯 JSON 对象：\n" +
+        '{"title":"简明中文作文标题","genre":"议论文","chinese":"中文审题要求与写作要点","promptEn":"Directions: ...","hints":[{"zh":"核心中文概念","en":"英文高分词组"}],"reference":"完整三段式高分英文范文"}'
+      : "你是中国大学英语四六级命题专家。请生成一道符合 " +
+        state.level +
+        " 考试标准与语体风格的段落汉译英新题（中文长度 " +
+        wordLen +
+        "）。" +
+        difficultyGuide +
+        "只返回纯 JSON 对象：\n" +
+        '{"title":"题目标题","chinese":"中文段落原文","hints":[{"zh":"难点中文词","en":"英文提示"}],"reference":"地道高分参考英文译文"}';
     var usrPrompt = "命题主题方向：" + topic + "；考试级别：" + state.level;
 
     try {
@@ -1428,18 +1586,25 @@
       var p = res.parsed;
       if (!p || !p.chinese) throw new Error("生成结果缺少中文题目字段");
       var newItem = {
-        id: "ai-tr-" + Date.now(),
+        id: (writingMode ? "ai-wr-" : "ai-tr-") + Date.now(),
         level: state.level,
         no: nextNo,
-        source: state.level + " AI 命题 // " + topic,
-        title: p.title || topic + "专题练习",
+        genre: writingMode ? p.genre || "议论文" : "",
+        source: state.level + (writingMode ? " AI 写作 // " : " AI 命题 // ") + topic,
+        title: p.title || topic + (writingMode ? "写作专题" : "专题练习"),
         chinese: p.chinese,
+        promptEn: writingMode ? p.promptEn || "" : "",
         hints: Array.isArray(p.hints) ? p.hints : [],
         reference: p.reference || "",
         custom: true
       };
-      state.customTranslations.push(newItem);
-      state.selectedTrId = newItem.id;
+      if (writingMode) {
+        state.customWritings.push(newItem);
+        state.selectedWrId = newItem.id;
+      } else {
+        state.customTranslations.push(newItem);
+        state.selectedTrId = newItem.id;
+      }
       saveAppState();
       document.getElementById("aiGenTrPanel").classList.add("hidden");
       statusEl.textContent = "";
@@ -1543,6 +1708,13 @@
         }
       }
       this.updateCaliperUI();
+      this.syncRewindBtnLabel();
+    },
+
+    syncRewindBtnLabel: function () {
+      var btn = document.getElementById("btnLsRewind");
+      if (!btn) return;
+      btn.textContent = this.useNativeAudio() ? "-3S [Left]" : "上一句 [Left]";
     },
 
     useNativeAudio: function () {
@@ -1557,8 +1729,10 @@
     play: function () {
       var self = this;
       if (!this.currentSet) return;
+      checkListeningSpeechEnvironment(true);
       this.isPlaying = true;
       this.syncButtons();
+      this.syncRewindBtnLabel();
 
       if (this.useNativeAudio()) {
         var audioEl = document.getElementById("lsNativeAudio");
@@ -1653,17 +1827,16 @@
         this.syncSentenceFromTime(audioEl.currentTime);
         this.updateCaliperUI();
       } else {
+        // WEB SPEECH TTS 模式下直接跳转并朗读上一句，消除“后退 3 秒”歧义
         var ts = this.currentSet.transcript;
-        var cur = ts[this.sentIndex] || ts[0];
-        if (this.virtualTime - cur.start < 2.2 && this.sentIndex > 0) {
-          this.sentIndex -= 1;
-        }
+        if (!ts || !ts.length) return;
+        this.sentIndex = Math.max(0, this.sentIndex - 1);
         this.virtualTime = ts[this.sentIndex].start;
         this.updateCaliperUI();
         this.highlightPlayingTranscriptRow();
-        if (this.isPlaying) {
-          this.speakCurrentSentence();
-        }
+        this.isPlaying = true;
+        this.syncButtons();
+        this.speakCurrentSentence();
       }
     },
 
@@ -1922,6 +2095,48 @@
     });
   }
 
+  /* ---------- 移动端 / 微信浏览器 / 无可用英文语音包轻量环境检测 ---------- */
+  var lsEnvNoticeDismissed = false;
+  function checkListeningSpeechEnvironment(isPlayTrigger) {
+    var banner = document.getElementById("lsEnvNoticeBanner");
+    var textEl = document.getElementById("lsEnvNoticeText");
+    if (!banner || !textEl) return;
+    if (lsEnvNoticeDismissed && !isPlayTrigger) return;
+    if (ListenEngine.useNativeAudio()) {
+      banner.classList.add("hidden");
+      return;
+    }
+
+    var ua = navigator.userAgent || "";
+    var isWeChat = /MicroMessenger/i.test(ua);
+    var hasApi = "speechSynthesis" in window;
+    var enVoices = [];
+    if (hasApi) {
+      var allV = TTSHelper.getVoicesList();
+      for (var i = 0; i < allV.length; i++) {
+        if (/^en(-|_|$)/i.test(String(allV[i].lang || ""))) {
+          enVoices.push(allV[i]);
+        }
+      }
+    }
+
+    if (isWeChat) {
+      textEl.textContent =
+        "环境提示 // 检测到微信内置浏览器，部分机型会限制网页英语朗读（Web Speech TTS）。如遇无声，请点右上角「在系统浏览器 / Edge / Safari 中打开」。";
+      banner.classList.remove("hidden");
+    } else if (!hasApi) {
+      textEl.textContent =
+        "环境提示 // 当前浏览器不支持 Web Speech 语音合成接口，建议使用最新版 Edge、Chrome 或系统默认浏览器打开。";
+      banner.classList.remove("hidden");
+    } else if (isPlayTrigger && !enVoices.length) {
+      textEl.textContent =
+        "环境提示 // 未检测到本机可用的英文语音包，若朗读无声，请切换系统浏览器 / Edge 打开或在系统设置中启用英文 TTS 语音。";
+      banner.classList.remove("hidden");
+    } else {
+      banner.classList.add("hidden");
+    }
+  }
+
   function renderListenModule() {
     var sets = getListeningsForLevel(state.level);
     if (!sets.length) return;
@@ -1934,6 +2149,8 @@
     if (!ListenEngine.currentSet || ListenEngine.currentSet.id !== current.id) {
       ListenEngine.loadSet(current);
     }
+    ListenEngine.syncRewindBtnLabel();
+    checkListeningSpeechEnvironment(false);
 
     // 1. 左侧套题列表
     var setListEl = document.getElementById("lsSetList");
@@ -3870,7 +4087,11 @@
     if (!Array.isArray(state.customBookWords)) state.customBookWords = [];
     if (!Array.isArray(state.customListenings)) state.customListenings = [];
     if (!Array.isArray(state.customTranslations)) state.customTranslations = [];
+    if (!Array.isArray(state.customWritings)) state.customWritings = [];
     if (!Array.isArray(state.vocabList)) state.vocabList = [];
+    if (state.trMode !== "writing") state.trMode = "translate";
+    if (!state.selectedWrId) state.selectedWrId = "cet4-wr-01";
+    state.showTrHints = Boolean(state.showTrHints);
     if (state.ttsAccent !== "en-GB") state.ttsAccent = "en-US";
     state.selectedVocabBook = window.CET_DICT && window.CET_DICT.normalizeBookId
       ? window.CET_DICT.normalizeBookId(state.selectedVocabBook || "core")
@@ -3899,11 +4120,12 @@
     var visBtn = document.getElementById("btnToggleApiKeyVis");
     var testFb = document.getElementById("cfgTestFeedback");
     document.getElementById("cfgBaseUrl").value =
-      state.apiConfig.baseUrl || "https://open.bigmodel.cn/api/paas/v4";
+      state.apiConfig.baseUrl || "https://api.siliconflow.cn/v1";
     keyInput.value = state.apiConfig.apiKey || "";
     keyInput.type = "password";
     if (visBtn) visBtn.textContent = "显示";
-    document.getElementById("cfgModelName").value = state.apiConfig.model || "glm-4.7-flash";
+    document.getElementById("cfgModelName").value =
+      state.apiConfig.model || "Qwen/Qwen2.5-7B-Instruct";
     if (testFb) {
       testFb.textContent = "";
       testFb.classList.add("hidden");
@@ -4248,6 +4470,199 @@
   }
 
   /* ==========================================================================
+     打卡小票 PNG 图片导出（HTML5 Canvas 黑白极简冬季刊物排印风）
+     ========================================================================== */
+  function exportCheckinReceiptPng() {
+    var todayKey = getTodayKey();
+    var todayAct = ensureTodayActivity();
+    var noteInputEl = document.getElementById("checkinNoteInput");
+    var noteVal = (noteInputEl && noteInputEl.value.trim()) || todayAct.note || "今日保持克制而持续的输入与输出。";
+
+    var keys = Object.keys(state.dailyActivity || {});
+    var totalStamped = 0;
+    for (var i = 0; i < keys.length; i++) {
+      if (state.dailyActivity[keys[i]] && state.dailyActivity[keys[i]].stamped) {
+        totalStamped++;
+      }
+    }
+
+    var W = 720;
+    var H = 1040;
+    var canvas = document.createElement("canvas");
+    canvas.width = W;
+    canvas.height = H;
+    var ctx = canvas.getContext("2d");
+
+    // 纸面底色（极淡冷白矿物纸）
+    ctx.fillStyle = "#F4F7FA";
+    ctx.fillRect(0, 0, W, H);
+
+    // 外围建筑细框线
+    ctx.strokeStyle = "#171F26";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(36, 36, W - 72, H - 72);
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = "rgba(23, 31, 38, 0.25)";
+    ctx.strokeRect(46, 46, W - 92, H - 92);
+
+    var padL = 76;
+    var padR = W - 76;
+    var y = 106;
+
+    // 刊头标题
+    ctx.fillStyle = "#171F26";
+    ctx.font = '600 16px "SFMono-Regular", Consolas, monospace';
+    ctx.fillText("CET ATELIER // WINTER FOLIO", padL, y);
+    ctx.textAlign = "right";
+    ctx.fillStyle = "#52606D";
+    ctx.fillText("NO. " + todayKey.replace(/-/g, ""), padR, y);
+    ctx.textAlign = "left";
+
+    y += 56;
+    ctx.fillStyle = "#171F26";
+    ctx.font = '300 44px Georgia, "Times New Roman", serif';
+    ctx.fillText("Daily Study Receipt", padL, y);
+
+    y += 28;
+    ctx.fillStyle = "#52606D";
+    ctx.font = '15px "SFMono-Regular", Consolas, monospace';
+    ctx.fillText(
+      "DATE: " + dotDate(todayKey) + "   |   TRACK: " + state.level + "   |   STREAK ARCHIVE: " + String(totalStamped).padStart(2, "0") + " DAYS",
+      padL,
+      y
+    );
+
+    // 虚线分割
+    function drawDashedRule(posY) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.setLineDash([5, 5]);
+      ctx.strokeStyle = "rgba(23, 31, 38, 0.35)";
+      ctx.lineWidth = 1;
+      ctx.moveTo(padL, posY);
+      ctx.lineTo(padR, posY);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    y += 26;
+    drawDashedRule(y);
+
+    // 统计条目表
+    y += 42;
+    ctx.fillStyle = "#52606D";
+    ctx.font = '600 13px "SFMono-Regular", Consolas, monospace';
+    ctx.fillText("SECTION // 今日练习计量", padL, y);
+
+    var stats = [
+      ["01 / 翻译与命题写作", (todayAct.trCount || 0) + " 篇"],
+      ["02 / 听力精练交卷", (todayAct.lsCount || 0) + " 套"],
+      ["03 / 词库与闪卡复习", (todayAct.vocabReviewed || 0) + " 词"],
+      ["04 / 生词本累计收录", (state.vocabList ? state.vocabList.length : 0) + " 词"],
+      ["05 / 累计达标打卡", totalStamped + " 天"]
+    ];
+
+    y += 38;
+    for (var s = 0; s < stats.length; s++) {
+      ctx.fillStyle = "#171F26";
+      ctx.font = '19px "PingFang SC", "Microsoft YaHei", sans-serif';
+      ctx.fillText(stats[s][0], padL, y);
+      ctx.textAlign = "right";
+      ctx.font = '600 20px "SFMono-Regular", Consolas, monospace';
+      ctx.fillText(stats[s][1], padR, y);
+      ctx.textAlign = "left";
+      y += 46;
+    }
+
+    drawDashedRule(y - 8);
+
+    // 一行复盘手记（自动换行）
+    y += 36;
+    ctx.fillStyle = "#52606D";
+    ctx.font = '600 13px "SFMono-Regular", Consolas, monospace';
+    ctx.fillText("FIELD NOTE // 今日复盘手记", padL, y);
+
+    y += 34;
+    ctx.fillStyle = "#171F26";
+    ctx.font = '19px "PingFang SC", "Microsoft YaHei", Georgia, serif';
+    var maxLineW = padR - padL;
+    var chars = noteVal.split("");
+    var curLine = "";
+    var lineCount = 0;
+    for (var c = 0; c < chars.length; c++) {
+      var testLine = curLine + chars[c];
+      if (ctx.measureText(testLine).width > maxLineW && curLine) {
+        ctx.fillText(curLine, padL, y);
+        curLine = chars[c];
+        y += 32;
+        lineCount++;
+        if (lineCount >= 4) break;
+      } else {
+        curLine = testLine;
+      }
+    }
+    if (curLine && lineCount < 4) {
+      ctx.fillText(curLine, padL, y);
+      y += 32;
+    }
+
+    // 气象站实体矩形印戳
+    var stampY = Math.max(y + 28, 760);
+    var stampW = 290;
+    var stampH = 82;
+    var stampX = padR - stampW;
+    ctx.save();
+    ctx.translate(stampX + stampW / 2, stampY + stampH / 2);
+    ctx.rotate(-0.04);
+    ctx.strokeStyle = "#171F26";
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(-stampW / 2, -stampH / 2, stampW, stampH);
+    ctx.lineWidth = 1;
+    ctx.strokeRect(-stampW / 2 + 5, -stampH / 2 + 5, stampW - 10, stampH - 10);
+    ctx.fillStyle = "#171F26";
+    ctx.textAlign = "center";
+    ctx.font = '600 12px "SFMono-Regular", Consolas, monospace';
+    ctx.fillText(todayAct.stamped ? "WINTER ATELIER // VERIFIED" : "WINTER ATELIER // IN PROGRESS", 0, -10);
+    ctx.font = '700 20px "SFMono-Regular", Consolas, monospace';
+    ctx.fillText((todayAct.stamped ? "LOGGED // " : "DRAFT // ") + dotDate(todayKey), 0, 20);
+    ctx.restore();
+
+    // 底部游标刻度装饰与站点网址
+    var footY = H - 110;
+    ctx.strokeStyle = "#171F26";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(padL, footY);
+    ctx.lineTo(padR, footY);
+    ctx.stroke();
+    for (var tx = padL; tx <= padR; tx += 12) {
+      var tickH = (tx - padL) % 60 === 0 ? 10 : 5;
+      ctx.beginPath();
+      ctx.moveTo(tx, footY);
+      ctx.lineTo(tx, footY + tickH);
+      ctx.stroke();
+    }
+
+    var siteUrl =
+      window.location && /^https?:/.test(window.location.protocol)
+        ? window.location.origin + window.location.pathname
+        : "CET ATELIER // WINTER FOLIO (OFFLINE)";
+    ctx.fillStyle = "#52606D";
+    ctx.font = '13px "SFMono-Regular", Consolas, monospace';
+    ctx.fillText(siteUrl, padL, H - 72);
+    ctx.textAlign = "right";
+    ctx.fillText("PRINTED " + dotDate(todayKey), padR, H - 72);
+
+    var a = document.createElement("a");
+    a.href = canvas.toDataURL("image/png");
+    a.download = "cet-atelier-receipt-" + todayKey + ".png";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    showToast("已生成并下载今日学习小票 (.png)");
+  }
+
+  /* ==========================================================================
      事件绑定与电脑端全局键盘快捷键
      ========================================================================== */
   function bindEvents() {
@@ -4265,19 +4680,33 @@
         return;
       }
 
-      // 翻译题目切换
+      // 翻译 / 命题写作 双模式切换
+      var modeBtn = e.target.closest("[data-tr-mode]");
+      if (modeBtn) {
+        var nextMode = modeBtn.getAttribute("data-tr-mode") === "writing" ? "writing" : "translate";
+        if (state.trMode !== nextMode) {
+          state.trMode = nextMode;
+          saveAppState();
+          renderTranslateModule();
+          showToast(nextMode === "writing" ? "已切换至命题写作模式" : "已切换至段落翻译模式");
+        }
+        return;
+      }
+
+      // 翻译/写作题目切换
       var trItem = e.target.closest("[data-tr-id]");
       if (trItem) {
-        state.selectedTrId = trItem.getAttribute("data-tr-id");
+        setCurrentTrId(trItem.getAttribute("data-tr-id"));
         saveAppState();
         renderTranslateModule();
         return;
       }
 
-      // 收录翻译核心短语至生词本
+      // 收录翻译/写作核心短语至生词本
       var kpBtn = e.target.closest(".btn-collect-phrase");
       if (kpBtn) {
-        var rec = state.trRecords[state.selectedTrId];
+        var curForKp = getCurrentTrItem();
+        var rec = curForKp ? state.trRecords[curForKp.id] : null;
         var idx = parseInt(kpBtn.getAttribute("data-kidx"), 10);
         var kp = rec && rec.review && rec.review.key_phrases && rec.review.key_phrases[idx];
         if (kp) {
@@ -4286,11 +4715,11 @@
         return;
       }
 
-      // 收录翻译错句至错题本
+      // 收录翻译/写作错句至错题本
       var trErrBtn = e.target.closest(".btn-add-tr-mistake");
       if (trErrBtn) {
-        var curQ = findTranslationById(state.selectedTrId, state.level);
-        var recTr = state.trRecords[state.selectedTrId];
+        var curQ = getCurrentTrItem();
+        var recTr = curQ ? state.trRecords[curQ.id] : null;
         var sIdx = parseInt(trErrBtn.getAttribute("data-sidx"), 10);
         var sr =
           recTr &&
@@ -4691,14 +5120,28 @@
       }
     });
 
-    // 翻译输入字数统计与实时自动防丢草稿
+    // 翻译/写作输入字数统计与实时自动防丢草稿
     var draftInput = document.getElementById("trDraftInput");
     draftInput.addEventListener("input", function () {
       var val = draftInput.value;
-      state.liveDrafts[state.selectedTrId] = val;
-      document.getElementById("trWordCount").textContent = countEnglishWords(val) + " WORDS";
+      var curItem = getCurrentTrItem();
+      if (curItem) state.liveDrafts[curItem.id] = val;
+      updateTrWordCountDisplay(val);
       saveAppState();
     });
+
+    document.getElementById("btnToggleTrHints").addEventListener("click", function () {
+      state.showTrHints = !state.showTrHints;
+      saveAppState();
+      renderTranslateModule();
+    });
+
+    document.getElementById("btnDismissLsEnvNotice").addEventListener("click", function () {
+      lsEnvNoticeDismissed = true;
+      document.getElementById("lsEnvNoticeBanner").classList.add("hidden");
+    });
+
+    document.getElementById("btnExportReceiptPng").addEventListener("click", exportCheckinReceiptPng);
 
     document.getElementById("btnSubmitTr").addEventListener("click", handleSubmitTranslation);
     document.getElementById("btnRetryTr").addEventListener("click", handleSubmitTranslation);
@@ -4714,27 +5157,37 @@
       document.getElementById("pasteTrPanel").classList.add("hidden");
     });
     document.getElementById("btnSaveCustomTr").addEventListener("click", function () {
-      var title = document.getElementById("customTrTitle").value.trim() || "自定义翻译练习";
+      var writingMode = isWritingMode();
+      var title =
+        document.getElementById("customTrTitle").value.trim() ||
+        (writingMode ? "自定义命题写作" : "自定义翻译练习");
       var zh = document.getElementById("customTrChinese").value.trim();
       var ref = document.getElementById("customTrRef").value.trim();
       if (!zh) {
-        showToast("请粘贴中文题目原文");
+        showToast(writingMode ? "请输入作文审题要求或题目" : "请粘贴中文题目原文");
         return;
       }
-      var nextNo = String(getTranslationsForLevel(state.level).length + 1).padStart(2, "0");
+      var nextNo = String(getActiveTrList(state.level).length + 1).padStart(2, "0");
       var item = {
-        id: "user-tr-" + Date.now(),
+        id: (writingMode ? "user-wr-" : "user-tr-") + Date.now(),
         level: state.level,
         no: nextNo,
-        source: state.level + " 自定义题源",
+        genre: writingMode ? "自定义" : "",
+        source: state.level + (writingMode ? " 自定义作文" : " 自定义题源"),
         title: title,
         chinese: zh,
+        promptEn: "",
         hints: [],
         reference: ref,
         custom: true
       };
-      state.customTranslations.push(item);
-      state.selectedTrId = item.id;
+      if (writingMode) {
+        state.customWritings.push(item);
+        state.selectedWrId = item.id;
+      } else {
+        state.customTranslations.push(item);
+        state.selectedTrId = item.id;
+      }
       saveAppState();
       document.getElementById("customTrTitle").value = "";
       document.getElementById("customTrChinese").value = "";
@@ -4745,13 +5198,20 @@
     });
 
     document.getElementById("btnDeleteCustomTr").addEventListener("click", function () {
-      var cur = findTranslationById(state.selectedTrId, state.level);
+      var writingMode = isWritingMode();
+      var cur = getCurrentTrItem();
       if (!cur || !cur.custom) return;
-      state.customTranslations = state.customTranslations.filter(function (x) {
-        return x.id !== cur.id;
-      });
-      var list = getTranslationsForLevel(state.level);
-      state.selectedTrId = list.length ? list[0].id : "";
+      if (writingMode) {
+        state.customWritings = state.customWritings.filter(function (x) {
+          return x.id !== cur.id;
+        });
+      } else {
+        state.customTranslations = state.customTranslations.filter(function (x) {
+          return x.id !== cur.id;
+        });
+      }
+      var list = getActiveTrList(state.level);
+      setCurrentTrId(list.length ? list[0].id : "");
       saveAppState();
       renderTranslateModule();
       showToast("已移除自定义题");

@@ -1834,8 +1834,313 @@
   TRANSLATIONS = TRANSLATIONS.concat(EXTRA_TRANSLATIONS);
   LISTENINGS = LISTENINGS.concat(EXTRA_LISTENINGS);
 
+  /* ==================== 补齐 24 篇翻译真题至每篇 4~5 个核心难词提示 ==================== */
+  var EXTRA_TR_HINTS = {
+    "cet4-tr-01": [{ zh: "四季常青", en: "evergreen" }, { zh: "国内外消费者", en: "consumers at home and abroad" }],
+    "cet4-tr-02": [{ zh: "倒映在水中", en: "be reflected in the water" }, { zh: "水墨画", en: "ink-wash painting" }],
+    "cet4-tr-03": [{ zh: "通行时间", en: "travel time" }, { zh: "沿线城市", en: "cities along the routes" }],
+    "cet6-tr-01": [{ zh: "巧夺天工", en: "exquisite craftsmanship" }, { zh: "移步换景", en: "shifting views at every step" }],
+    "cet6-tr-02": [{ zh: "海上丝绸之路", en: "Maritime Silk Road" }, { zh: "审美情趣", en: "aesthetic sensibility" }],
+    "cet6-tr-03": [{ zh: "高原湿地", en: "plateau wetland" }, { zh: "生态补偿机制", en: "ecological compensation mechanism" }],
+    "cet4-tr-04": [{ zh: "传统美德", en: "traditional virtue" }, { zh: "片刻宁静", en: "a moment of peace" }],
+    "cet4-tr-05": [{ zh: "准点与舒适", en: "punctuality and comfort" }, { zh: "促进出行", en: "facilitate public travel" }],
+    "cet4-tr-06": [{ zh: "设计雅致", en: "tastefully designed" }, { zh: "业余生活", en: "leisure life" }],
+    "cet4-tr-07": [{ zh: "特有珍稀物种", en: "rare native species" }, { zh: "稳步增长", en: "grow steadily" }],
+    "cet4-tr-08": [{ zh: "太阳运动", en: "annual motion of the sun" }, { zh: "饮食起居", en: "daily diet and routines" }],
+    "cet4-tr-09": [{ zh: "完成付款", en: "complete transactions" }, { zh: "数字经济", en: "digital economy" }],
+    "cet4-tr-10": [{ zh: "缓解学业压力", en: "relieve academic pressure" }, { zh: "团队合作精神", en: "spirit of teamwork" }],
+    "cet4-tr-11": [{ zh: "草地修复", en: "grassland restoration" }, { zh: "繁衍和停歇地", en: "breeding and stopover habitat" }],
+    "cet4-tr-12": [{ zh: "夏日纳凉", en: "keep cool in summer" }, { zh: "题诗作画", en: "inscribe poems and paint" }],
+    "cet6-tr-04": [{ zh: "风沙侵蚀", en: "wind erosion" }, { zh: "跨越时空界限", en: "transcend temporal and geographical boundaries" }],
+    "cet6-tr-05": [{ zh: "生命科学", en: "life sciences" }, { zh: "注入新动力", en: "inject fresh momentum" }],
+    "cet6-tr-06": [{ zh: "嵌入式养老", en: "community-embedded care" }, { zh: "幸福感", en: "sense of well-being" }],
+    "cet6-tr-07": [{ zh: "生态管护员", en: "ecological ranger" }, { zh: "双赢局面", en: "win-win outcome" }],
+    "cet6-tr-08": [{ zh: "严苛工序", en: "rigorous procedures" }, { zh: "注入全新生命力", en: "breathe new life into" }],
+    "cet6-tr-09": [{ zh: "供需错配", en: "mismatch between supply and demand" }, { zh: "清洁电力通道", en: "clean-energy corridor" }],
+    "cet6-tr-10": [{ zh: "课堂实训", en: "hands-on training" }, { zh: "深入人心", en: "take root" }],
+    "cet6-tr-11": [{ zh: "消浪护岸", en: "buffer storm surges" }, { zh: "退塘还湿", en: "convert ponds back into wetlands" }],
+    "cet6-tr-12": [{ zh: "身心平衡", en: "mind-body equilibrium" }, { zh: "被动干预", en: "passive intervention" }]
+  };
+
+  for (var thIdx = 0; thIdx < TRANSLATIONS.length; thIdx++) {
+    var trItem = TRANSLATIONS[thIdx];
+    var addHints = EXTRA_TR_HINTS[trItem.id];
+    if (addHints && Array.isArray(trItem.hints)) {
+      trItem.hints = trItem.hints.concat(addHints);
+    }
+  }
+
+  /* ==================== 内置 CET-4 / CET-6 命题写作（作文）题库 (各 6 篇，含议论文 / 书信 / 图表题) ==================== */
+  function buildWrItem(cfg) {
+    var reviews = cfg.pairs.map(function (p) {
+      return {
+        chinese: p[0],
+        user_translation: p[1],
+        is_good: !!p[2],
+        issue_tag: p[3],
+        explanation: p[4],
+        corrected: p[5]
+      };
+    });
+    return {
+      id: cfg.id,
+      level: cfg.level,
+      no: cfg.no,
+      genre: cfg.genre,
+      source: cfg.source,
+      title: cfg.title,
+      chinese: cfg.directionsZh,
+      promptEn: cfg.directionsEn,
+      hints: cfg.hints.map(function (h) { return { zh: h[0], en: h[1] }; }),
+      reference: cfg.reference,
+      demoSampleDraft: cfg.pairs.map(function (p) { return p[1]; }).join(" "),
+      demoReview: {
+        score: cfg.score,
+        comment: cfg.comment,
+        sentence_reviews: reviews,
+        high_score_version: cfg.reference,
+        key_phrases: cfg.phrases.map(function (k) { return { en: k[0], zh: k[1], example: k[2] }; })
+      }
+    };
+  }
+
+  var WRITINGS = [
+    /* ---------- CET-4 命题写作 (01 - 06) ---------- */
+    buildWrItem({
+      id: "cet4-wr-01", level: "CET-4", no: "01", genre: "议论文", source: "CET-4 写作精选 // 议论文",
+      title: "人工智能辅助大学学习的利与弊", score: 12.5,
+      directionsZh: "题目要求（议论文 · 120-180 词）：如今越来越多大学生借助生成式 AI 工具完成资料检索与写作润色。请阐述你对“在大学学习中使用 AI 工具”的看法，需包含：1) 现象与便利；2) 潜在隐忧；3) 你的理性使用建议。",
+      directionsEn: "Directions: For this part, you are allowed 30 minutes to write an essay on the use of AI tools in university study. You should write at least 120 words but no more than 180 words.",
+      hints: [["生成式人工智能", "generative AI"], ["独立思考能力", "independent thinking"], ["学术诚信", "academic integrity"], ["合理界限", "reasonable boundaries"], ["辅助而非替代", "assist rather than replace"]],
+      reference: "In recent years, generative AI tools have become increasingly common on university campuses. While some worry about over-reliance, I believe these tools can significantly benefit college learning if used responsibly.\n\nOn the one hand, AI acts as a tireless study assistant. It helps students summarize lengthy academic articles, polish grammar in English essays, and clarify difficult concepts late at night. On the other hand, blindly copying AI-generated answers undermines independent thinking and violates academic integrity. Once students stop struggling with complex problems themselves, real intellectual growth stalls.\n\nTherefore, universities and students should establish clear boundaries. We ought to treat AI as a starting point for brainstorming and feedback rather than a shortcut to finish assignments. Only by combining technological efficiency with human curiosity can we truly master knowledge in the digital age.",
+      comment: "三段式结构清晰，字数落在四级 120-180 词黄金区间；注意避免中式口语“more and more popular”重复使用，并修正情态动词搭配与主谓一致。",
+      phrases: [
+        ["a tireless study assistant", "不知疲倦的学习助手", "Used wisely, AI serves as a tireless study assistant."],
+        ["undermine independent thinking", "削弱独立思考能力", "Over-reliance on shortcuts will inevitably undermine independent thinking."],
+        ["establish clear boundaries", "划定清晰界限", "Universities should establish clear boundaries for AI-assisted coursework."]
+      ],
+      pairs: [
+        ["首段：引出 AI 在校园普及现象并亮明立场", "Nowadays, AI tools become very popular in college. I think they are useful if we use them in a right way.", false, "时态与书面语", "Nowadays 引出持续趋势宜用现在完成时 have become；in a right way 改为 responsibly 更凝练。", "In recent years, generative AI tools have become increasingly common on university campuses, and they can greatly benefit learning if used responsibly."],
+        ["主体段：对比效率优势与过度依赖风险", "On one hand, AI helps students check grammar and search materials fast. On the other hand, copy answers directly from AI will hurt our thinking ability.", false, "非谓语主语", "动词原形 copy 不可直接作主语，应改为动名词 copying；On the one hand 不可漏定冠词 the。", "On the one hand, AI helps students polish grammar and clarify concepts; on the other hand, blindly copying AI outputs undermines independent thinking."],
+        ["尾段：给出理性边界与总结", "In conclusion, students should use AI to assist study instead of replacing our own effort.", true, "立场明确", "收尾自然清晰，可将 instead of replacing 升级为 as a supplement rather than a substitute。", "Therefore, we should treat AI as an aid for brainstorming rather than a shortcut to replace our own effort."]
+      ]
+    }),
+    buildWrItem({
+      id: "cet4-wr-02", level: "CET-4", no: "02", genre: "书信", source: "CET-4 写作精选 // 应用书信",
+      title: "致图书馆的延长开放时间建议信", score: 13.0,
+      directionsZh: "题目要求（建议信 · 120-180 词）：假设你是一名在校大学生，临近期末考试，图书馆自习座位紧张且闭馆较早。请给图书馆馆长写一封英文建议信，说明现状、提出 2 条具体改善建议并表达感谢。",
+      directionsEn: "Directions: Write a letter to the university librarian suggesting extending the library's opening hours during the final exam period. Write 120-180 words.",
+      hints: [["期末复习周", "final exam period"], ["自习座位紧张", "shortage of study seats"], ["延长开放时间", "extend opening hours"], ["错峰预约", "seat reservation system"], ["期待回复", "look forward to your reply"]],
+      reference: "Dear Librarian,\n\nI am writing as a sophomore to offer two practical suggestions regarding our library's service during the upcoming final exam period.\n\nWith exams approaching, an increasing number of students rely on the library for quiet revision, leading to an acute shortage of study seats. Moreover, the current 10:00 p.m. closing time interrupts many students' evening review schedules. To address this, I would suggest extending the opening hours of the first-floor reading room until midnight over the next three weeks. Additionally, launching a simple online seat-reservation system could prevent seats from being left unoccupied by belongings.\n\nThank you for your continuous dedication to supporting students. I would greatly appreciate it if you could consider these proposals and look forward to your favorable reply.\n\nYours sincerely,\nLi Ming",
+      comment: "书信称呼、目的句与落款格式规范；主体两条建议具象可行，可进一步优化礼貌建议句型（would appreciate it if...）。",
+      phrases: [
+        ["an acute shortage of", "……的严重短缺", "During exam weeks, there is an acute shortage of quiet study seats."],
+        ["extend the opening hours", "延长开放时间", "Students hope the library will extend its opening hours until midnight."],
+        ["I would greatly appreciate it if...", "若您能……我将不胜感激", "I would greatly appreciate it if you could take my suggestions into account."]
+      ],
+      pairs: [
+        ["首段：表明身份与写信目的", "Dear Librarian, I am a student writing to give some advices about library hours before final exams.", false, "不可数名词", "advice 为不可数名词，不可加 -s，应改用 suggestions 或 pieces of advice。", "Dear Librarian, I am writing as a sophomore to offer two practical suggestions regarding the library's opening hours during the final exam period."],
+        ["主体段：指出座位与闭馆痛点并提议", "Now seats are very few and closing at 10 p.m. is too early. I suggest to keep the first floor open until 12 p.m.", false, "动词搭配", "suggest 后不接不定式 to do，应接动名词 extending/keeping；午夜应为 midnight (12:00 a.m.) 而非 12 p.m.。", "Due to the shortage of seats and the 10:00 p.m. closing time, I suggest extending the first-floor reading room hours until midnight."],
+        ["尾段：礼貌致谢与期待回复", "Thanks for your hard work and I look forward to your reply.", true, "得体简明", "书信收尾自然，若改用 Thank you for your dedication 语体更正式。", "Thank you for your continuous dedication, and I look forward to your favorable reply."]
+      ]
+    }),
+    buildWrItem({
+      id: "cet4-wr-03", level: "CET-4", no: "03", genre: "图表题", source: "CET-4 写作精选 // 图表题",
+      title: "大学生课外阅读媒介变化趋势（2018-2025）", score: 12.0,
+      directionsZh: "题目要求（图表作文 · 120-180 词）：某高校抽样调查显示，2018 至 2025 年间，大学生纸质书阅读比例由 62% 降至 34%，电子书阅读由 28% 升至 41%，有声书由 10% 升至 25%。请描述数据变化、分析原因并给出你的看法。",
+      directionsEn: "Directions: Based on the survey data (2018–2025: print books 62%→34%, e-books 28%→41%, audiobooks 10%→25%), write an essay describing the trend, explaining the causes, and giving your opinion (120-180 words).",
+      hints: [["显著下降", "decline noticeably"], ["稳步攀升", "climb steadily"], ["碎片化时间", "fragmented time"], ["沉浸式阅读", "immersive reading"], ["互补共存", "complement each other"]],
+      reference: "The survey clearly illustrates a notable shift in college students' extracurricular reading media between 2018 and 2025. While the share of print book readers declined sharply from 62% to 34%, e-book usage rose steadily from 28% to 41%, and audiobooks more than doubled from 10% to 25%.\n\nTwo primary factors account for this transformation. First, smartphones and e-readers allow students to carry entire libraries effortlessly and utilize fragmented time during commutes. Second, audiobooks relieve eye strain after long hours of staring at classroom screens, making listening an attractive alternative.\n\nIn my view, digital and print reading should complement rather than replace each other. Digital formats excel in convenience, whereas paper books still foster deeper concentration. Choosing the right medium for different texts is the smartest approach.",
+      comment: "数据概括准确无遗漏，原因分析贴合校园生活；注意图表描述中“从……增长到……”的介词搭配（from...to...）与倍增表达。",
+      phrases: [
+        ["illustrate a notable shift", "展示出显著转变", "The chart illustrates a notable shift in campus reading habits."],
+        ["account for this transformation", "解释这一转变的原因", "Two primary factors account for this transformation."],
+        ["utilize fragmented time", "利用碎片化时间", "Audiobooks help commuters utilize fragmented time effectively."]
+      ],
+      pairs: [
+        ["首段：准确描述三组数据变化", "From the chart, print books dropped from 62% to 34%, while e-books grew to 41% and audiobooks rose from 10% to 25%.", true, "数据清晰", "三组趋势准确，可增加时间跨度 between 2018 and 2025 及 more than doubled 丰富句式。", "Between 2018 and 2025, print book readership dropped from 62% to 34%, while e-books climbed to 41% and audiobooks more than doubled to 25%."],
+        ["主体段：分析便携性与护眼原因", "The main reason is that phones are convenient for students using spare time, and audiobooks can protect eyes.", false, "句式精炼", "convenient for students using 宜改为 allow students to utilize fragmented time；protect eyes 可升级为 relieve eye strain。", "Smartphones allow students to utilize fragmented time effortlessly, while audiobooks help relieve eye strain after long screen sessions."],
+        ["尾段：平衡看待纸电共存", "Personally, paper books and digital books can exist together because each has its own advantage.", true, "观点辩证", "逻辑稳妥，可升级为 complement rather than replace each other。", "In my view, digital and print reading should complement each other, as each medium serves distinct reading purposes."]
+      ]
+    }),
+    buildWrItem({
+      id: "cet4-wr-04", level: "CET-4", no: "04", genre: "议论文", source: "CET-4 写作精选 // 议论文",
+      title: "跨学科选修课对大学生的价值", score: 12.5,
+      directionsZh: "题目要求（议论文 · 120-180 词）：不少高校鼓励理工科学生选修人文课程，同时鼓励文科生学习基础编程或数据分析。请谈谈跨学科学习的必要性与益处。",
+      directionsEn: "Directions: Write an essay discussing why university students should take interdisciplinary elective courses beyond their own majors (120-180 words).",
+      hints: [["跨学科视野", "interdisciplinary perspective"], ["拓宽知识面", "broaden one's horizons"], ["解决复杂问题", "tackle complex problems"], ["职业竞争力", "career competitiveness"], ["全面发展", "well-rounded development"]],
+      reference: "Today, an increasing number of universities encourage students to take elective courses outside their primary majors. Far from being a distraction, interdisciplinary study has become essential for modern college education.\n\nFirst, crossing academic boundaries broadens students' perspectives and sparks creativity. When engineering majors study history or ethics, they learn to weigh the social impact of technology; likewise, humanities students who grasp basic data analysis gain sharper tools for empirical research. Second, real-world challenges—from climate change to public health—rarely fit neatly inside a single discipline. Graduates who can communicate across fields enjoy stronger adaptability and career competitiveness.\n\nIn short, mastering one specialty remains vital, yet pairing deep expertise with broad curiosity prepares students far better for a rapidly changing world.",
+      comment: "论点明确、正反举例对称，句间过渡流畅；注意 avoid “learn many knowledges”（knowledge 不可数）。",
+      phrases: [
+        ["cross academic boundaries", "跨越学科边界", "Encouraging students to cross academic boundaries sparks fresh insights."],
+        ["broaden one's perspective", "拓宽视野", "Humanities electives broaden engineering students' perspectives."],
+        ["deep expertise with broad curiosity", "深厚专长与广博好奇心", "Universities aim to pair deep expertise with broad curiosity."]
+      ],
+      pairs: [
+        ["首段：引入跨学科选课趋势", "Nowadays, many universities encourage students to choose courses outside their majors, which is very important.", true, "切题清晰", "可用 Far from being a distraction, interdisciplinary study... 增强立论张力。", "Today, more universities encourage students to take electives outside their majors, and such interdisciplinary study is vital for modern education."],
+        ["主体段：说明双向赋能与就业优势", "Science students can learn human knowledges, and art students can study coding to find better jobs.", false, "不可数名词", "knowledge 为不可数名词不可加 -s；art students 指艺术生，文科生应用 humanities students。", "Engineering students gain ethical awareness from humanities, while humanities students who learn basic coding strengthen their career competitiveness."],
+        ["尾段：总结专精与广博结合", "All in all, interdisciplinary learning helps us become well-rounded graduates.", true, "收束有力", "表达简洁准确。", "In short, pairing specialized mastery with interdisciplinary curiosity prepares us to become well-rounded graduates."]
+      ]
+    }),
+    buildWrItem({
+      id: "cet4-wr-05", level: "CET-4", no: "05", genre: "书信", source: "CET-4 写作精选 // 应用书信",
+      title: "邀请外教参加校园传统文化节", score: 12.5,
+      directionsZh: "题目要求（邀请信 · 120-180 词）：你所在的学生社团将于下周六下午在学生活动中心举办“冬日传统文化节”（含书法体验、民乐演奏与茶艺展示）。请给外教 Professor Brown 写一封邀请信，介绍时间地点、活动亮点并询问是否方便出席。",
+      directionsEn: "Directions: Write an invitation letter to your foreign teacher, Professor Brown, inviting him to a Campus Traditional Culture Festival next Saturday afternoon (120-180 words).",
+      hints: [["诚挚邀请", "cordially invite"], ["书法体验", "calligraphy workshop"], ["民乐演奏", "traditional folk music performance"], ["文化交流", "cultural exchange"], ["确认出席", "confirm your attendance"]],
+      reference: "Dear Professor Brown,\n\nOn behalf of the Campus Culture Society, I am writing to cordially invite you to our Winter Traditional Culture Festival, which will be held next Saturday, December 20, from 2:00 to 5:00 p.m. in the Student Activity Center.\n\nThe festival aims to promote cross-cultural exchange and showcase timeless Chinese crafts. Highlights include a hands-on calligraphy workshop, a live traditional folk music performance on the guzheng and erhu, and a classic tea-brewing demonstration where guests can sample winter oolong tea. Knowing your keen interest in Chinese history, we believe you will find the afternoon both relaxing and inspiring.\n\nCould you please let us know by Wednesday if you are able to attend? We sincerely look forward to welcoming you there.\n\nYours sincerely,\nWang Lin",
+      comment: "信息要素（时间、地点、三大亮点、回复截止时间）完整无缺，语气礼貌自然。",
+      phrases: [
+        ["on behalf of", "代表……", "On behalf of our club, I warmly invite you to the opening ceremony."],
+        ["cordially invite you to", "诚挚邀请您参加", "We cordially invite you to join our campus cultural festival."],
+        ["hands-on workshop", "亲手体验工坊", "Visitors can join a hands-on calligraphy workshop."]
+      ],
+      pairs: [
+        ["首段：交代邀请主题与时间地点", "Dear Professor Brown, I want to invite you to our Traditional Culture Festival at Student Center next Saturday afternoon.", false, "礼貌语体", "I want to 偏生硬，邀请师长宜用 I am writing to cordially invite you to...；Student Activity Center 前须加定冠词 the。", "Dear Professor Brown, I am writing to cordially invite you to our Winter Traditional Culture Festival next Saturday afternoon in the Student Activity Center."],
+        ["主体段：列举书法、民乐与茶艺亮点", "There will be calligraphy practice, folk music show and tea tasting, which you will surely enjoy.", true, "要点齐全", "清晰自然，可升级为 hands-on calligraphy workshop 与 live performance。", "Highlights include a hands-on calligraphy workshop, a live folk music performance, and a tea-brewing demonstration."],
+        ["尾段：礼貌确认回复", "Please tell me if you can come before Wednesday. Looking forward to seeing you!", false, "措辞正式度", "tell me 偏口语，改为 let us know；Looking forward 前补齐主语 We。", "Could you please let us know by Wednesday if you can attend? We sincerely look forward to welcoming you."]
+      ]
+    }),
+    buildWrItem({
+      id: "cet4-wr-06", level: "CET-4", no: "06", genre: "图表题", source: "CET-4 写作精选 // 图表题",
+      title: "高校毕业生就业去向偏好调查", score: 12.0,
+      directionsZh: "题目要求（图表作文 · 120-180 词）：某调查统计了 2025 届本科毕业生的毕业意向：直接就业占 46%，国内考研占 32%，出国深造占 12%，自主创业或间隔年占 10%。请描述分布、剖析背后考量并表达个人规划。",
+      directionsEn: "Directions: Based on the 2025 graduate survey (46% direct employment, 32% domestic postgraduate study, 12% overseas study, 10% entrepreneurship/gap year), describe the distribution, analyze the motivations, and share your plan (120-180 words).",
+      hints: [["占据最大比例", "account for the largest share"], ["进一步深造", "pursue further education"], ["就业市场竞争", "job market competition"], ["多元职业路径", "diverse career paths"], ["结合自身兴趣", "align with one's strengths"]],
+      reference: "The survey presents a clear picture of 2025 college graduates' post-graduation plans. Direct employment accounts for the largest share at 46%, followed by domestic postgraduate study at 32%. Meanwhile, 12% intend to study abroad, and the remaining 10% opt for entrepreneurship or a gap year.\n\nThis distribution reflects both practical ambition and growing diversity in career values. Nearly half of graduates choose to enter the workforce early to gain hands-on experience and financial independence. At the same time, fierce job market competition motivates about a third to pursue master's degrees for specialized credentials. The smaller group choosing startups or gap years highlights young people's willingness to explore unconventional paths.\n\nAs for me, I plan to seek an internship before deciding whether to work directly or apply for graduate school, ensuring my choice aligns with my long-term strengths.",
+      comment: "数据层次分明（主次顺序合理），分析兼顾现实考量与多元趋势，结尾落回个人规划自然得体。",
+      phrases: [
+        ["account for the largest share", "占据最大比重", "Direct employment accounts for the largest share at 46%."],
+        ["enter the workforce", "步入职场", "Many graduates prefer to enter the workforce to gain practical skills."],
+        ["explore unconventional paths", "探索非传统路径", "A growing minority are brave enough to explore unconventional paths."]
+      ],
+      pairs: [
+        ["首段：按占比高低梳理四项数据", "According to the survey, 46% graduates want to work directly, 32% take postgraduate exams, 12% go abroad and 10% start business.", false, "百分比搭配", "46% 后须加 of（46% of graduates）；start business 应为 start a business 或 opt for entrepreneurship。", "According to the survey, 46% of graduates plan to seek direct employment, 32% pursue domestic postgraduate study, 12% study abroad, and 10% opt for entrepreneurship or a gap year."],
+        ["主体段：剖析直接就业与考研动因", "Working early brings income and experience, while taking a master degree helps face fierce job competition.", false, "动宾搭配", "攻读硕士学位应用 pursuing a master's degree，不宜用 taking a master degree。", "Entering the workforce early brings financial independence, while pursuing a master's degree equips students for fierce job market competition."],
+        ["尾段：说明个人理性规划", "For myself, I will do an internship first to understand what suits me best.", true, "务实自然", "表达地道，For myself 可简写为 Personally 或 As for me。", "As for me, I plan to complete an internship first to clarify which path best aligns with my strengths."]
+      ]
+    }),
+
+    /* ---------- CET-6 命题写作 (01 - 06) ---------- */
+    buildWrItem({
+      id: "cet6-wr-01", level: "CET-6", no: "01", genre: "议论文", source: "CET-6 写作精选 // 深度议论文",
+      title: "数字时代的“深度专注”为何愈发稀缺", score: 13.0,
+      directionsZh: "题目要求（深度议论文 · 150-200 词）：在即时通讯与短视频算法盛行的时代，能够不受干扰地进行长时间“深度专注（Deep Focus）”已成为稀缺能力。请结合当代大学生活与未来职业发展，剖析注意力碎片化的成因，并阐述培养深度专注的现实意义与可行策略。",
+      directionsEn: "Directions: For this part, you are allowed 30 minutes to write an essay on why deep focus has become a scarce yet vital ability in the digital age. Write at least 150 words but no more than 200 words.",
+      hints: [["注意力碎片化", "fragmented attention"], ["算法推送", "algorithmic feeds"], ["延迟满足", "delayed gratification"], ["深度认知产出", "deep cognitive output"], ["数字极简", "digital minimalism"]],
+      reference: "In an era dominated by push notifications and algorithmic short-video feeds, the capacity for sustained, distraction-free deep focus has quietly become one of the rarest assets in both university study and professional life.\n\nThe erosion of concentration stems largely from an attention economy engineered to reward instant stimulation. Every brief glance at a message alert fractures working memory, leaving learners trapped in shallow multitasking rather than genuine comprehension. Yet the most valuable intellectual achievements—whether mastering a complex discipline, drafting an original thesis, or solving unstructured workplace problems—demand uninterrupted cognitive immersion that fragmented scrolling can never produce.\n\nReclaiming deep focus requires deliberate structural habits rather than willpower alone. Setting fixed phone-free study blocks, disabling non-essential notifications, and practicing daily long-form reading gradually rebuild mental stamina. Ultimately, in a world saturated with noise, those who guard their attention will not merely work more efficiently; they will retain the clarity to think independently.",
+      comment: "立意深远，用词具六级学术质感（erosion of concentration / cognitive immersion），因果递进严谨；注意区分专注力受损的动词搭配。",
+      phrases: [
+        ["the erosion of concentration", "专注力的侵蚀", "Constant alerts accelerate the erosion of concentration."],
+        ["uninterrupted cognitive immersion", "不受打断的深度认知投入", "Original research demands uninterrupted cognitive immersion."],
+        ["reclaim deep focus", "重拾深度专注", "Structured study blocks help students reclaim deep focus."]
+      ],
+      pairs: [
+        ["首段：点出算法时代深度专注的稀缺性", "With short videos and messages everywhere, keeping deep focus for a long time has become very hard and rare today.", false, "学术书面语", "very hard and rare 偏平淡，六级宜用 sustained deep focus has become an increasingly scarce asset。", "In an era dominated by push notifications and algorithmic feeds, sustained deep focus has become an increasingly scarce asset."],
+        ["主体段：剖析注意力经济与浅层多任务危害", "Apps are designed to catch our eyes, so checking phones often breaks our memory and stops deep thinking.", false, "动词精准度", "catch our eyes / breaks our memory 可升级为 engineered to reward instant stimulation / fractures working memory。", "Engineered to reward instant stimulation, digital platforms fracture working memory and trap learners in shallow multitasking."],
+        ["尾段：提出结构化习惯而非纯靠意志力", "To rebuild focus, we should turn off useless alerts and keep phone-free study hours every day.", true, "对策务实", "句意清晰，可补充 rather than relying on willpower alone 增强论证深度。", "Reclaiming focus requires deliberate habits—such as disabling non-essential alerts and protecting phone-free study blocks—rather than willpower alone."]
+      ]
+    }),
+    buildWrItem({
+      id: "cet6-wr-02", level: "CET-6", no: "02", genre: "书信", source: "CET-6 写作精选 // 倡议与建议信",
+      title: "致校园餐饮中心的减少食物浪费倡议信", score: 12.5,
+      directionsZh: "题目要求（倡议/建议信 · 150-200 词）：你注意到学校食堂午晚餐高峰期存在较严重的剩菜浪费现象。请以学生代表身份给后勤餐饮中心主任写一封正式建议信，分析现象诱因并提出 2–3 项兼顾学生体验与成本控制的改进方案。",
+      directionsEn: "Directions: Write a formal letter to the Director of Campus Dining Services proposing practical measures to curb food waste in university cafeterias (150-200 words).",
+      hints: [["遏制食物浪费", "curb food waste"], ["小份菜选项", "half-portion options"], ["按需打餐", "portion flexibility"], ["动态备餐", "demand-based meal prep"], ["可持续发展校园", "sustainable campus"]],
+      reference: "Dear Director of Campus Dining Services,\n\nI am writing on behalf of the Student Sustainability Council to share several constructive proposals for curbing food waste across our campus cafeterias.\n\nRecent observations during peak lunch and dinner hours indicate that substantial amounts of edible food are discarded daily, largely due to standardized single-size portions that exceed many students' appetites and limited visibility of dish ingredients. Rather than relying solely on reminder posters, we believe operational adjustments can yield immediate results. First, introducing half-portion rice and side-dish options at proportionally reduced prices would accommodate diverse appetites while saving students money. Second, displaying clear flavor labels and daily sample trays at counters helps diners avoid ordering dishes they later abandon. Finally, tracking peak-hour dish turnover digitally enables kitchens to prepare batches dynamically and minimize unsold leftovers.\n\nWe sincerely appreciate your team's daily efforts to serve thousands of students and would welcome an opportunity to discuss these measures further.\n\nYours faithfully,\nChen Yu",
+      comment: "公函格式考究，方案兼具可操作性与双赢视角（学生省钱+食堂降耗），句式长短错落有致。",
+      phrases: [
+        ["curb food waste", "遏制食物浪费", "Flexible portion sizes can significantly curb food waste."],
+        ["yield immediate results", "产生立竿见影的效果", "Operational adjustments often yield immediate results."],
+        ["accommodate diverse appetites", "满足不同食量需求", "Half-portion dishes accommodate diverse appetites fairly."]
+      ],
+      pairs: [
+        ["首段：正式表明身份与倡议目的", "Dear Director, I write this letter to give suggestions on stopping food waste in school canteens.", false, "公函语态", "建议用 I am writing on behalf of... to share constructive proposals for curbing food waste。", "Dear Director, I am writing on behalf of the Student Sustainability Council to share constructive proposals for curbing food waste across campus cafeterias."],
+        ["主体段：提出小份菜与透明标示方案", "First, canteens can sell half-size dishes with lower price so students with small appetite won't waste food.", false, "冠词与搭配", "lower price 前须加冠词或改为 at proportionally reduced prices；small appetite 改为 diverse appetites。", "First, introducing half-portion dishes at proportionally reduced prices would accommodate diverse appetites while reducing leftovers."],
+        ["尾段：致谢并表达进一步沟通意愿", "Thank you for serving students every day, and we hope to talk with you about these ideas soon.", true, "语气得体", "语义礼貌，talk with 可升级为 discuss these measures further。", "We sincerely appreciate your team's daily service and would welcome an opportunity to discuss these measures further."]
+      ]
+    }),
+    buildWrItem({
+      id: "cet6-wr-03", level: "CET-6", no: "03", genre: "图表题", source: "CET-6 写作精选 // 图表题",
+      title: "中国新能源汽车销量占比与充电桩同步增长", score: 12.5,
+      directionsZh: "题目要求（图表作文 · 150-200 词）：数据显示，2020 至 2025 年间，中国新能源汽车在新车销量中的占比从 5.4% 跃升至 45% 以上，同期全国公共与私人充电桩总量增长逾六倍。请概述双指标联动趋势，阐释背后驱动力并展望绿色出行前景。",
+      directionsEn: "Directions: Based on the 2020–2025 data (NEV share of new car sales surging from 5.4% to over 45%, alongside a sixfold expansion of charging piles), summarize the trend, explain its drivers, and comment on the outlook for green mobility (150-200 words).",
+      hints: [["呈指数级跃升", "surge dramatically"], ["基础设施配套", "supporting infrastructure"], ["里程焦虑", "range anxiety"], ["电池技术突破", "breakthroughs in battery technology"], ["碳中和目标", "carbon neutrality goals"]],
+      reference: "The statistics highlight a remarkable structural shift in China's automotive landscape between 2020 and 2025. Over this five-year span, new energy vehicles expanded from a niche 5.4% of new car sales to over 45%, accompanied by a more than sixfold surge in charging piles nationwide.\n\nThis parallel expansion is no coincidence; rather, it illustrates a virtuous cycle between technological innovation and infrastructure investment. On the supply side, breakthroughs in battery energy density and fast-charging systems have steadily lowered purchase costs while extending driving range. Simultaneously, the rapid rollout of public and residential charging networks has alleviated consumers' long-standing range anxiety. Combined with supportive low-carbon policies, electric mobility has shifted from an experimental choice to a mainstream preference.\n\nLooking ahead, as renewable power grids integrate more closely with smart charging stations, green transportation will not only cut urban emissions but also anchor the broader transition toward carbon neutrality.",
+      comment: "精准捕捉“销量与基建正向循环”核心逻辑，学术连接词（rather / Simultaneously / Looking ahead）运用娴熟。",
+      phrases: [
+        ["a virtuous cycle between", "……之间的良性循环", "Tech breakthroughs and charging networks have formed a virtuous cycle."],
+        ["alleviate range anxiety", "缓解里程焦虑", "Highway fast-charging stations effectively alleviate range anxiety."],
+        ["anchor the broader transition", "夯实更广泛的转型", "Clean mobility helps anchor the broader transition toward low-carbon growth."]
+      ],
+      pairs: [
+        ["首段：点出双指标同步跃升趋势", "Between 2020 and 2025, new energy cars rose from 5.4% to over 45% of sales, and charging piles increased over six times.", true, "信息完整", "数据准确，可将 increased over six times 升级为 a more than sixfold surge。", "Between 2020 and 2025, new energy vehicles surged from 5.4% to over 45% of new car sales, accompanied by a more than sixfold expansion in charging piles."],
+        ["主体段：阐述电池突破与消除里程焦虑", "Better batteries make cars cheaper and run farther, while more charging piles solve people's worry about running out of power.", false, "术语升级", "worry about running out of power 建议替换为专业高频词 range anxiety；solve 改为 alleviate。", "Breakthroughs in battery technology have lowered costs and extended range, while denser charging networks have alleviated consumers' range anxiety."],
+        ["尾段：展望绿电融合与低碳未来", "In the future, green cars will reduce city pollution and support carbon neutrality.", true, "立意准确", "简洁明快，可结合智能电网（renewable power grids）提升六级格局。", "Looking ahead, integrating renewable grids with smart charging will cut urban emissions and anchor the transition toward carbon neutrality."]
+      ]
+    }),
+    buildWrItem({
+      id: "cet6-wr-04", level: "CET-6", no: "04", genre: "议论文", source: "CET-6 写作精选 // 深度议论文",
+      title: "终身学习：应对职业技能加速迭代的底气", score: 13.0,
+      directionsZh: "题目要求（深度议论文 · 150-200 词）：随着自动化与产业结构演变，大学文凭不再是“一劳永逸”的职业通行证。请论述为何“终身学习（Lifelong Learning）”已成为职场人的核心竞争力，并说明青年一代应如何构建可持续的知识更新体系。",
+      directionsEn: "Directions: Write an essay on why lifelong learning is indispensable in an era of rapid technological change, and how young adults can build a sustainable learning habit (150-200 words).",
+      hints: [["一劳永逸", "once and for all"], ["技能折旧", "skill obsolescence"], ["知识更新", "continuous upskilling"], ["元学习能力", "ability to learn how to learn"], ["职业韧性", "career resilience"]],
+      reference: "For generations, a university diploma served as a reliable passport to a stable, lifelong profession. Today, however, accelerating automation and shifting industrial structures have shortened the half-life of technical skills, making lifelong learning indispensable rather than optional.\n\nRelying solely on knowledge acquired in one's early twenties exposes workers to rapid skill obsolescence. As routine procedures are increasingly automated, employers place a growing premium on adaptability, cross-functional problem solving, and continuous upskilling. Equally important, ongoing study nurtures intellectual humility and career resilience: individuals who treat change as a curriculum rather than a threat are far better positioned to pivot when industries evolve.\n\nCultivating lifelong learning does not require returning to formal classrooms every few years. Instead, young professionals should combine deliberate reading, project-based experimentation, and peer feedback into a steady weekly rhythm. Ultimately, the true value of higher education lies not in the facts memorized before graduation, but in the enduring discipline to keep learning long afterward.",
+      comment: "隐喻精当（half-life of technical skills / treat change as a curriculum），思辨层次高于四级，语言洗练。",
+      phrases: [
+        ["the half-life of technical skills", "技术技能的半衰期", "Rapid innovation has drastically shortened the half-life of technical skills."],
+        ["place a growing premium on", "愈发看重……", "Modern employers place a growing premium on adaptability."],
+        ["career resilience", "职业韧性", "Continuous upskilling is the cornerstone of long-term career resilience."]
+      ],
+      pairs: [
+        ["首段：对比昔日文凭保障与今日技能迭代", "In the past, a college degree guaranteed a stable job, but now skills change too fast so lifelong learning is necessary.", true, "对比鲜明", "句意清晰，可将 necessary 升级为 indispensable rather than optional。", "While a university diploma once ensured a stable career, rapid technological shifts have made lifelong learning indispensable rather than optional."],
+        ["主体段：论述技能折旧与职场适应力", "If people only use what they learned in college, their skills become old soon and companies prefer people who can keep learning.", false, "书面语表达", "skills become old soon 可升级为 face rapid skill obsolescence；companies prefer 改为 employers place a growing premium on。", "Relying solely on college knowledge leads to rapid skill obsolescence, whereas employers place a growing premium on adaptability and continuous upskilling."],
+        ["尾段：强调日常节奏与教育真谛", "Therefore, young people should build a weekly habit of reading and practice to stay competitive.", true, "落脚扎实", "表达自然稳健。", "Therefore, young adults should weave deliberate reading and project-based practice into a steady weekly rhythm."]
+      ]
+    }),
+    buildWrItem({
+      id: "cet6-wr-05", level: "CET-6", no: "05", genre: "书信", source: "CET-6 写作精选 // 申请与自荐信",
+      title: "申请国际学术会议学生志愿者自荐信", score: 12.5,
+      directionsZh: "题目要求（申请信 · 150-200 词）：某国际绿色建筑学术研讨会将于下月在你所在城市召开并招募大学生双语志愿者。请给组委会写一封英文申请信，说明申请意向、个人语言与组织优势，以及你希望从中收获的成长。",
+      directionsEn: "Directions: Write an application letter to the Organizing Committee of the International Green Architecture Symposium applying for a bilingual student volunteer position (150-200 words).",
+      hints: [["组委会", "Organizing Committee"], ["双语沟通能力", "bilingual communication skills"], ["活动协调经验", "event coordination experience"], ["绿色建筑领域", "sustainable architecture"], ["随信附上简历", "resume attached"]],
+      reference: "Dear Organizing Committee,\n\nI am writing to apply for a bilingual student volunteer position at the upcoming International Green Architecture Symposium. As a junior majoring in Environmental Engineering with a strong passion for sustainable urban design, I would be honored to contribute to this prestigious gathering.\n\nTwo qualifications make me well suited for this role. First, having passed CET-6 with high marks and served as an interpreter for visiting exchange scholars, I can facilitate smooth English-Chinese communication during registration and panel Q&A sessions. Second, as vice president of my department's student union, I have coordinated three campus academic forums with over 300 attendees, developing composure under tight schedules and keen attention to logistical details.\n\nVolunteering at the symposium would not only allow me to support international delegates efficiently, but also broaden my academic vision through exposure to pioneering low-carbon design research. My resume is attached for your review, and I look forward to the possibility of an interview.\n\nYours faithfully,\nLin Hao",
+      comment: "申请信结构标准，将语言能力与具体组织数据（300+ attendees）结合，说服力强。",
+      phrases: [
+        ["well suited for this role", "非常适合这一岗位", "My bilingual training and forum experience make me well suited for this role."],
+        ["composure under tight schedules", "紧凑日程下的沉着应变", "Organizing large conferences requires composure under tight schedules."],
+        ["exposure to pioneering research", "接触前沿研究", "Volunteering offers valuable exposure to pioneering low-carbon research."]
+      ],
+      pairs: [
+        ["首段：说明申请岗位与专业契合度", "Dear Committee, I want to be a volunteer in your Green Architecture meeting because I study Environmental Engineering.", false, "正式度不足", "I want to be / meeting 偏口语，应用 I am writing to apply for a bilingual volunteer position at the International Green Architecture Symposium。", "Dear Organizing Committee, I am writing to apply for a bilingual student volunteer position at the upcoming International Green Architecture Symposium."],
+        ["主体段：量化呈现语言与组织经验", "I passed CET-6 with good scores and organized three college forums for over 300 people, so I am careful and reliable.", true, "论据充分", "具体数据加分，careful and reliable 可升级为 composure under tight schedules and attention to logistical details。", "Having excelled in CET-6 and coordinated three campus forums for over 300 attendees, I bring strong bilingual fluency and attention to logistical details."],
+        ["尾段：提及简历附件与面试期待", "I attach my resume and hope you can give me an interview chance.", false, "礼貌收尾", "hope you can give me 偏直白，宜改为 My resume is attached for your review, and I look forward to the possibility of an interview。", "My resume is attached for your review, and I look forward to the possibility of an interview."]
+      ]
+    }),
+    buildWrItem({
+      id: "cet6-wr-06", level: "CET-6", no: "06", genre: "图表题", source: "CET-6 写作精选 // 图表与数据评论",
+      title: "城市青年“微度假”与本地户外休闲兴起", score: 12.5,
+      directionsZh: "题目要求（图表作文 · 150-200 词）：一项针对一二线城市青年的周末休闲调查显示，近五年间“本地徒步、骑行与城市公园露营”偏好度由 19% 攀升至 53%，“跨省长途赶场游”由 48% 降至 26%，“居家刷屏”由 33% 降至 21%。请概括趋势、分析心理与社会动因并加以评述。",
+      directionsEn: "Directions: Based on the urban youth leisure survey over the past five years (local hiking/cycling/park camping 19%→53%, rushed long-distance trips 48%→26%, staying indoors on screens 33%→21%), analyze the trend and comment on its significance (150-200 words).",
+      hints: [["近郊微度假", "local micro-vacations"], ["情绪修复", "emotional restoration"], ["高性价比", "cost-effective"], ["城市绿道", "urban greenways"], ["松弛感", "unhurried pace"]],
+      reference: "The five-year survey reveals a pronounced realignment in how urban young adults spend their weekends. Preference for local outdoor pursuits—such as hiking, cycling, and park camping—has nearly tripled from 19% to 53%, while rushed interprovincial trips fell sharply from 48% to 26%, and screen-bound indoor leisure declined from 33% to 21%.\n\nThis shift reflects both upgraded urban infrastructure and evolving attitudes toward rest. On one hand, municipal investments in riverside greenways and pocket parks have made nature accessible within a short subway ride. On the other hand, fatigued by fast-paced weekday routines and rigid sightseeing itineraries, young people increasingly seek cost-effective emotional restoration rather than exhausting checklist tourism. Stepping outdoors locally delivers genuine refreshment without draining either savings or energy.\n\nIn my assessment, the rise of micro-vacations signals a healthier, more sustainable lifestyle—one that values presence and physical vitality over distant spectacle.",
+      comment: "数据对比精准，对“打卡式旅游（checklist tourism）”与“情绪修复”的洞察非常贴合六级社会现象评述题型。",
+      phrases: [
+        ["a pronounced realignment in", "……方面的显著转向", "The data reveal a pronounced realignment in weekend leisure preferences."],
+        ["exhausting checklist tourism", "令人疲惫的打卡式旅游", "Many young travelers are turning away from exhausting checklist tourism."],
+        ["cost-effective emotional restoration", "高性价比的情绪修复", "Park walks offer cost-effective emotional restoration after busy weeks."]
+      ],
+      pairs: [
+        ["首段：概括三类周末方式的变化", "In the past five years, local outdoor activities rose from 19% to 53%, while long trips fell to 26% and staying home dropped to 21%.", true, "趋势准确", "逻辑清楚，rose from 19% to 53% 可升级为 nearly tripled from 19% to 53%。", "Over the past five years, local outdoor pursuits nearly tripled from 19% to 53%, whereas rushed long-distance trips fell to 26% and indoor screen leisure dropped to 21%."],
+        ["主体段：剖析绿道建设与反打卡心理", "Cities built more parks and young people feel too tired after work, so they don't want rushing trips anymore.", false, "语法与搭配", "rushing trips 语法欠妥，应改为 rushed itineraries 或 exhausting checklist tourism。", "Expanded urban greenways have made nature accessible, while work-weary youth prefer cost-effective emotional restoration over exhausting checklist tourism."],
+        ["尾段：肯定微度假的健康生活方式", "Overall, this trend shows young people care more about real relaxation and health.", true, "收尾清晰", "表达稳妥，可升级为 signals a healthier, more sustainable lifestyle。", "Overall, the rise of local micro-vacations signals a healthier, more sustainable lifestyle that values genuine vitality."]
+      ]
+    })
+  ];
+
   window.CET_DATA = {
     translations: TRANSLATIONS,
+    writings: WRITINGS,
     listenings: LISTENINGS
   };
 })();

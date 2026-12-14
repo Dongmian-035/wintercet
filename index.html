@@ -56,8 +56,18 @@
   <!-- 核心阅读与精练工作区 (snow.js 会检测此区域自动降低雪尘不透明度) -->
   <main class="atelier-main" id="readingCore">
 
-    <!-- ==================== 01 / 翻译精练 ==================== -->
-    <section class="module-pane active" id="pane-translate" aria-label="翻译精练">
+    <!-- ==================== 01 / 翻译与命题写作 ==================== -->
+    <section class="module-pane active" id="pane-translate" aria-label="翻译与命题写作">
+      <!-- 顶部双模式切换条：段落翻译 | 命题写作 -->
+      <div class="tr-mode-bar" role="tablist" aria-label="翻译与写作模式切换">
+        <div class="tr-mode-tabs">
+          <button type="button" class="tr-mode-btn active" id="btnTrModeTranslate" data-tr-mode="translate">段落翻译</button>
+          <span class="ctrl-sep">|</span>
+          <button type="button" class="tr-mode-btn" id="btnTrModeWriting" data-tr-mode="writing">命题写作</button>
+        </div>
+        <span class="eyebrow-meta" id="trModeSubtitle">PARAGRAPH TRANSLATION // 汉译英段落精练 · 支持红笔批改与范文积累</span>
+      </div>
+
       <div class="arch-grid-two">
         <!-- 左侧：题目目录与出题工具 -->
         <aside class="grid-sidebar">
@@ -131,14 +141,17 @@
               <button type="button" class="text-btn hidden" id="btnDeleteCustomTr">删除此自定义题</button>
             </div>
             <p class="chinese-source" id="trCurrentChinese"></p>
-            <div class="hints-strip" id="trCurrentHints"></div>
+            <p class="writing-directions hidden lookup-zone" id="trWritingDirections"></p>
+            <div class="hints-strip hidden" id="trCurrentHints"></div>
           </div>
 
           <!-- 英文作答区 -->
           <div class="draft-section">
             <div class="eyebrow-row">
-              <span class="eyebrow">MANUSCRIPT // 英文译稿（任意英文词双击或点选可秒查）</span>
+              <span class="eyebrow" id="trManuscriptEyebrow">MANUSCRIPT // 英文译稿（任意英文词双击或点选可秒查）</span>
               <div class="timer-controls-inline">
+                <button type="button" class="text-btn" id="btnToggleTrHints" title="开启后在题目下方显示 4~5 个核心难词英文提示">关键词提示: OFF</button>
+                <span class="ctrl-sep">|</span>
                 <span class="eyebrow-meta" id="trWordCount">0 WORDS</span>
                 <span class="ctrl-sep">|</span>
                 <button type="button" class="text-btn timer-toggle-btn" id="btnTrTimerToggle" title="开始或暂停 25 分钟四六级考场倒计时">考场计时 [25:00]</button>
@@ -279,13 +292,19 @@
             </div>
           </div>
 
+          <!-- 移动端/无语音包轻量环境提示条 -->
+          <div class="env-notice-strip hidden" id="lsEnvNoticeBanner" role="status">
+            <span id="lsEnvNoticeText"></span>
+            <button type="button" class="text-btn" id="btnDismissLsEnvNotice">知道了</button>
+          </div>
+
           <!-- 核心视觉签名 3：游标卡尺精密刻度播控台（手机端吸顶） -->
           <div class="caliper-player-bar" id="lsPlayerBar">
             <audio id="lsNativeAudio" preload="metadata"></audio>
             <div class="player-controls-row">
               <div class="player-main-btns">
                 <button type="button" class="ink-btn small" id="btnLsPlayPause">PLAY [Space]</button>
-                <button type="button" class="ghost-btn small" id="btnLsRewind">-3S [Left]</button>
+                <button type="button" class="ghost-btn small" id="btnLsRewind">上一句 [Left]</button>
                 <button type="button" class="ghost-btn small" id="btnLsReplaySent">重播本句 [R]</button>
                 <button type="button" class="ghost-btn small" id="btnLsLoopSent">单句循环: OFF</button>
               </div>
@@ -488,7 +507,10 @@
           />
 
           <div class="action-bar">
-            <button type="button" class="ink-btn" id="btnStampCheckin">达标盖章打卡</button>
+            <div class="action-left">
+              <button type="button" class="ink-btn" id="btnStampCheckin">达标盖章打卡</button>
+              <button type="button" class="ghost-btn" id="btnExportReceiptPng">生成今日学习小票 (.png)</button>
+            </div>
             <span class="status-line" id="checkinHintText"></span>
           </div>
         </div>
@@ -608,14 +630,17 @@
           </div>
           <div class="preset-row">
             <span class="eyebrow-meta">快速预设：</span>
-            <button type="button" class="text-btn preset-api-btn" data-url="https://open.bigmodel.cn/api/paas/v4" data-model="glm-4.7-flash">智谱(免费)</button>
-            <button type="button" class="text-btn preset-api-btn" data-url="https://api.siliconflow.cn/v1" data-model="Qwen/Qwen2.5-7B-Instruct">硅基流动(送额度)</button>
-            <button type="button" class="text-btn preset-api-btn" data-url="https://api.deepseek.com/v1" data-model="deepseek-flash">DeepSeek</button>
-            <button type="button" class="text-btn preset-api-btn" data-url="https://dashscope.aliyuncs.com/compatible-mode/v1" data-model="qwen-plus">通义千问</button>
+            <button type="button" class="text-btn preset-api-btn" data-url="https://api.siliconflow.cn/v1" data-model="Qwen/Qwen2.5-7B-Instruct">硅基流动(直连推荐)</button>
+            <button type="button" class="text-btn preset-api-btn" data-url="https://api.deepseek.com/v1" data-model="deepseek-chat">DeepSeek(直连)</button>
+            <button type="button" class="text-btn preset-api-btn" data-url="https://open.bigmodel.cn/api/paas/v4" data-model="glm-4.7-flash">智谱(需本地代理)</button>
+            <button type="button" class="text-btn preset-api-btn" data-url="https://dashscope.aliyuncs.com/compatible-mode/v1" data-model="qwen-plus">通义千问(需本地代理)</button>
           </div>
+          <p class="sidebar-note" style="margin-top:4px;margin-bottom:8px;">
+            注：纯网页直连（如 GitHub Pages / 手机浏览器）请优先选<strong>硅基流动</strong>或 <strong>DeepSeek</strong>；智谱 / 通义千问需配合本地代理脚本（server.js / server.py）使用。
+          </p>
 
           <label class="field-label" for="cfgBaseUrl">Base URL</label>
-          <input type="text" id="cfgBaseUrl" class="paper-input" value="https://open.bigmodel.cn/api/paas/v4" placeholder="https://open.bigmodel.cn/api/paas/v4" />
+          <input type="text" id="cfgBaseUrl" class="paper-input" value="https://api.siliconflow.cn/v1" placeholder="https://api.siliconflow.cn/v1" />
 
           <label class="field-label" for="cfgApiKey">API Key</label>
           <div style="display:flex;align-items:center;gap:8px;">
@@ -624,7 +649,7 @@
           </div>
 
           <label class="field-label" for="cfgModelName">Model Name</label>
-          <input type="text" id="cfgModelName" class="paper-input" value="glm-4.7-flash" placeholder="glm-4.7-flash" />
+          <input type="text" id="cfgModelName" class="paper-input" value="Qwen/Qwen2.5-7B-Instruct" placeholder="Qwen/Qwen2.5-7B-Instruct" />
 
           <div class="panel-btn-row" style="flex-wrap:wrap;">
             <button type="button" class="ink-btn small" id="btnSaveApiConfig">保存接口配置</button>
@@ -632,21 +657,21 @@
             <button type="button" class="ghost-btn small" id="btnClearApiConfig">清空 Key</button>
           </div>
           <div class="status-line hidden" id="cfgTestFeedback" style="font-family:var(--font-mono);font-size:12px;"></div>
-          <p class="sidebar-note" id="cfgSaveFeedback">未配置 Key 时，全站翻译批改与听力析错均可使用内置演示模式完整体验。</p>
+          <p class="sidebar-note" id="cfgSaveFeedback">未配置 Key 时，全站翻译/写作批改与听力析错均可使用内置演示模式完整体验。</p>
 
-          <!-- 三步免费获取 Key 引导区 -->
+          <!-- 三步免费获取 Key 引导区（硅基流动纯前端跨域直连） -->
           <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--rule);box-shadow:inset 0 1px 0 var(--ice-bevel);">
-            <div class="eyebrow" style="margin-bottom:8px;">QUICK GUIDE // 三步免费获取 Key</div>
+            <div class="eyebrow" style="margin-bottom:8px;">QUICK GUIDE // 三步获取纯前端直连 Key（硅基流动）</div>
             <div style="display:flex;flex-direction:column;gap:5px;font-size:12px;line-height:1.6;color:var(--ink-muted);">
               <div>
                 <span style="font-family:var(--font-mono);color:var(--ink);">01.</span>
                 点击前往
-                <a href="https://open.bigmodel.cn" target="_blank" rel="noopener noreferrer" style="color:var(--ink);text-decoration:underline;text-underline-offset:3px;">智谱开放平台 (https://open.bigmodel.cn)</a>
-                免费注册/登录
+                <a href="https://cloud.siliconflow.cn" target="_blank" rel="noopener noreferrer" style="color:var(--ink);text-decoration:underline;text-underline-offset:3px;">硅基流动 SiliconFlow (https://cloud.siliconflow.cn)</a>
+                免费注册/登录（支持浏览器纯前端跨域直连）
               </div>
               <div>
                 <span style="font-family:var(--font-mono);color:var(--ink);">02.</span>
-                点击右上角「API Keys」新建并复制密钥（<span style="font-family:var(--font-mono);color:var(--ink);">glm-4.7-flash</span> 免费调用）
+                在左侧「API 密钥」新建并复制密钥（推荐免费模型 <span style="font-family:var(--font-mono);color:var(--ink);">Qwen/Qwen2.5-7B-Instruct</span>）
               </div>
               <div>
                 <span style="font-family:var(--font-mono);color:var(--ink);">03.</span>
