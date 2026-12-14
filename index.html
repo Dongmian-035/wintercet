@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>CET ATELIER // 四六级翻译与听力精练</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- 内联 SVG 冷压矿物纸张噪点滤镜 (透明度约 3%) -->
+  <svg class="svg-defs" aria-hidden="true">
+    <filter id="mineral-paper-noise" x="0%" y="0%" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.82" numOctaves="3" seed="14" stitchTiles="stitch" />
+      <feColorMatrix type="saturate" values="0" />
+    </filter>
+  </svg>
+  <div class="paper-noise-layer" aria-hidden="true">
+    <svg width="100%" height="100%">
+      <rect width="100%" height="100%" filter="url(#mineral-paper-noise)" />
+    </svg>
+  </div>
+  <div class="window-diffuse-layer" aria-hidden="true"></div>
+
+  <!-- 极稀疏斜向微雪背景 Canvas -->
+  <canvas id="snowCanvas" aria-hidden="true"></canvas>
+
+  <!-- 顶部建筑索引栏 -->
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand-mark">
+        <span class="brand-code">CET // WINTER FOLIO</span>
+      </div>
+
+      <!-- 电脑端横向五大模块索引 -->
+      <nav class="top-nav" id="desktopNav" aria-label="主模块导航">
+        <button type="button" class="nav-tab active" data-tab="translate">01 / 翻译</button>
+        <button type="button" class="nav-tab" data-tab="listen">02 / 听力</button>
+        <button type="button" class="nav-tab" data-tab="vocab">03 / 生词</button>
+        <button type="button" class="nav-tab" data-tab="mistake">04 / 错题</button>
+        <button type="button" class="nav-tab" data-tab="checkin">05 / 打卡</button>
+      </nav>
+
+      <!-- 右侧全局轨制与工具开关 -->
+      <div class="header-controls">
+        <div class="level-switch" role="group" aria-label="四六级切换">
+          <button type="button" class="level-btn active" data-level="CET-4">CET-4</button>
+          <span class="ctrl-sep">|</span>
+          <button type="button" class="level-btn" data-level="CET-6">CET-6</button>
+        </div>
+        <button type="button" class="util-btn" id="snowToggleBtn" title="切换微雪背景">SNOW: ON</button>
+        <button type="button" class="util-btn" id="openSettingsBtn" title="API 配置与跨端数据同步">API / 备份</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 核心阅读与精练工作区 (snow.js 会检测此区域自动降低雪尘不透明度) -->
+  <main class="atelier-main" id="readingCore">
+
+    <!-- ==================== 01 / 翻译精练 ==================== -->
+    <section class="module-pane active" id="pane-translate" aria-label="翻译精练">
+      <div class="arch-grid-two">
+        <!-- 左侧：题目目录与出题工具 -->
+        <aside class="grid-sidebar">
+          <div class="sidebar-block">
+            <div class="eyebrow-row">
+              <span class="eyebrow">INDEX // 题库目录</span>
+              <span class="eyebrow-meta" id="trProgressSummary">0 / 3 已练</span>
+            </div>
+            <div class="question-index-list" id="trQuestionList"></div>
+          </div>
+
+          <div class="sidebar-block sidebar-actions">
+            <div class="eyebrow-row">
+              <span class="eyebrow">GENERATOR // 题源扩展</span>
+            </div>
+            <div class="btn-row-grid">
+              <button type="button" class="ghost-btn" id="btnTogglePasteTr">+ 粘贴新题</button>
+              <button type="button" class="ghost-btn" id="btnToggleAiGenTr">AI 出题</button>
+            </div>
+
+            <!-- 粘贴新题折叠面板 -->
+            <div class="inline-drawer hidden" id="pasteTrPanel">
+              <label class="field-label" for="customTrTitle">题目标题</label>
+              <input type="text" id="customTrTitle" class="paper-input" placeholder="例如：景德镇瓷器" />
+              <label class="field-label" for="customTrChinese">中文原文</label>
+              <textarea id="customTrChinese" class="paper-textarea compact" rows="4" placeholder="粘贴四六级段落翻译中文题目..."></textarea>
+              <label class="field-label" for="customTrRef">参考译文（选填）</label>
+              <textarea id="customTrRef" class="paper-textarea compact" rows="2" placeholder="选填，便于对照复盘..."></textarea>
+              <div class="panel-btn-row">
+                <button type="button" class="ink-btn small" id="btnSaveCustomTr">存入题库并作答</button>
+                <button type="button" class="text-btn" id="btnCancelPasteTr">取消</button>
+              </div>
+            </div>
+
+            <!-- AI 出题折叠面板 -->
+            <div class="inline-drawer hidden" id="aiGenTrPanel">
+              <label class="field-label" for="aiTrTopicSelect">命题方向</label>
+              <select id="aiTrTopicSelect" class="paper-select">
+                <option value="传统文化">传统文化</option>
+                <option value="科技发展">科技发展</option>
+                <option value="社会民生">社会民生</option>
+                <option value="地理生态">地理生态</option>
+                <option value="随机">随机命题</option>
+                <option value="custom">自定义关键词...</option>
+              </select>
+              <input type="text" id="aiTrCustomTopic" class="paper-input hidden" placeholder="输入主题关键词，如：高铁、茶文化" />
+              <div class="panel-btn-row">
+                <button type="button" class="ink-btn small" id="btnRunAiGenTr">生成新题</button>
+                <button type="button" class="text-btn" id="btnCancelAiGenTr">取消</button>
+              </div>
+              <div class="status-line" id="aiGenStatus"></div>
+            </div>
+          </div>
+        </aside>
+
+        <!-- 右侧：主做题区与红笔改稿区 -->
+        <div class="grid-workspace">
+          <!-- 破格衬线题号与标题横梁 -->
+          <div class="workspace-datum-bar">
+            <div class="datum-number-wrap">
+              <span class="serif-breaker" id="trCurrentNo">No. 01</span>
+              <span class="datum-tag" id="trCurrentMeta">CET-4 // 2024.06 真题</span>
+            </div>
+            <div class="datum-score-wrap" id="trScoreStampWrap"></div>
+          </div>
+
+          <!-- 原文与词汇提示 -->
+          <div class="source-sheet">
+            <div class="sheet-header-row">
+              <h1 class="passage-title" id="trCurrentTitle">加载中...</h1>
+              <button type="button" class="text-btn hidden" id="btnDeleteCustomTr">删除此自定义题</button>
+            </div>
+            <p class="chinese-source" id="trCurrentChinese"></p>
+            <div class="hints-strip" id="trCurrentHints"></div>
+          </div>
+
+          <!-- 英文作答区 -->
+          <div class="draft-section">
+            <div class="eyebrow-row">
+              <span class="eyebrow">MANUSCRIPT // 英文译稿（任意英文词双击或点选可秒查）</span>
+              <span class="eyebrow-meta" id="trWordCount">0 WORDS</span>
+            </div>
+            <textarea
+              id="trDraftInput"
+              class="paper-textarea draft-editor"
+              rows="6"
+              spellcheck="false"
+              placeholder="在此撰写英文译文... 电脑端按 Ctrl + Enter 直接提交批改。"
+            ></textarea>
+
+            <div class="action-bar">
+              <div class="action-left">
+                <button type="button" class="ink-btn" id="btnSubmitTr">提交批改 [Ctrl+Enter]</button>
+                <button type="button" class="ghost-btn" id="btnDemoTr">预览演示批改效果</button>
+              </div>
+              <div class="action-right">
+                <span class="shortcut-hint" id="trApiStateHint"></span>
+              </div>
+            </div>
+
+            <!-- 错误与容错重试提示条（绝不清空草稿） -->
+            <div class="fault-banner hidden" id="trFaultBanner">
+              <div class="fault-msg" id="trFaultMsg"></div>
+              <div class="fault-actions">
+                <button type="button" class="ghost-btn small" id="btnRetryTr">一键重试</button>
+                <button type="button" class="text-btn" id="btnUseDemoInstead">改用演示批改预览</button>
+              </div>
+              <pre class="raw-fallback hidden" id="trRawFallback"></pre>
+            </div>
+          </div>
+
+          <!-- 编辑红笔改稿结果区 -->
+          <div class="redpen-container hidden" id="trReviewSection">
+            <div class="review-datum-line">
+              <span class="eyebrow">EDITORIAL REVISION // 红笔批改手稿</span>
+              <span class="review-timestamp" id="trReviewTime"></span>
+            </div>
+
+            <!-- 总体评语 -->
+            <p class="editorial-comment" id="trOverallComment"></p>
+
+            <!-- 核心视觉签名 1：直接在用户草稿上画铁锈红删除线 + 行间红笔批注 -->
+            <div class="manuscript-revision-sheet" id="trRedPenManuscript"></div>
+
+            <!-- 高分参考译文与地道表达收录 -->
+            <div class="reference-grid">
+              <div class="ref-col">
+                <div class="eyebrow-row">
+                  <span class="eyebrow">HIGH-SCORE VERSION // 高分范文（支持划词/点词秒查）</span>
+                </div>
+                <div class="en-prose lookup-zone" id="trHighScoreVersion"></div>
+              </div>
+              <div class="ref-col">
+                <div class="eyebrow-row">
+                  <span class="eyebrow">KEY PHRASES // 核心表达积累</span>
+                </div>
+                <div class="phrases-list" id="trKeyPhrasesList"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 02 / 听力精练 ==================== -->
+    <section class="module-pane" id="pane-listen" aria-label="听力精练">
+      <div class="arch-grid-two">
+        <!-- 左侧：听力套题列表与练习模式 -->
+        <aside class="grid-sidebar">
+          <div class="sidebar-block">
+            <div class="eyebrow-row">
+              <span class="eyebrow">AUDIO ARCHIVE // 听力题库</span>
+              <span class="eyebrow-meta" id="lsProgressSummary">0 / 2 已练</span>
+            </div>
+            <div class="question-index-list" id="lsSetList"></div>
+          </div>
+
+          <div class="sidebar-block">
+            <div class="eyebrow-row">
+              <span class="eyebrow">MODE // 训练模式</span>
+            </div>
+            <div class="mode-toggle-grid">
+              <button type="button" class="ghost-btn active" id="btnLsModePractice">日常练习</button>
+              <button type="button" class="ghost-btn" id="btnLsModeExam">模考模式</button>
+            </div>
+            <p class="sidebar-note" id="lsModeDesc">
+              日常练习：允许暂停、倍速、回退 3 秒、单句循环及拖动游标刻度。电脑端支持 Space 播停 / Left 后退 / R 重播本句。
+            </p>
+          </div>
+        </aside>
+
+        <!-- 右侧：播控条 + 题目区 + 交卷后双语原文 -->
+        <div class="grid-workspace">
+          <div class="workspace-datum-bar">
+            <div class="datum-number-wrap">
+              <span class="serif-breaker" id="lsCurrentNo">No. 01</span>
+              <span class="datum-tag" id="lsCurrentMeta">CET-4 // NEWS REPORT</span>
+            </div>
+            <div class="datum-score-wrap" id="lsScoreStampWrap"></div>
+          </div>
+
+          <div class="sheet-header-row listen-title-row">
+            <h1 class="passage-title" id="lsCurrentTitle">加载中...</h1>
+            <span class="engine-indicator" id="lsEngineBadge">ENGINE: WEB SPEECH TTS</span>
+          </div>
+
+          <!-- 核心视觉签名 3：游标卡尺精密刻度播控台（手机端吸顶） -->
+          <div class="caliper-player-bar" id="lsPlayerBar">
+            <audio id="lsNativeAudio" preload="metadata"></audio>
+            <div class="player-controls-row">
+              <div class="player-main-btns">
+                <button type="button" class="ink-btn small" id="btnLsPlayPause">PLAY [Space]</button>
+                <button type="button" class="ghost-btn small" id="btnLsRewind">-3S [Left]</button>
+                <button type="button" class="ghost-btn small" id="btnLsReplaySent">重播本句 [R]</button>
+                <button type="button" class="ghost-btn small" id="btnLsLoopSent">单句循环: OFF</button>
+              </div>
+              <div class="player-speed-btns" id="lsSpeedGroup">
+                <button type="button" class="speed-btn" data-rate="0.75">0.75x</button>
+                <button type="button" class="speed-btn active" data-rate="1.0">1.0x</button>
+                <button type="button" class="speed-btn" data-rate="1.25">1.25x</button>
+              </div>
+            </div>
+
+            <!-- 游标卡尺精密标尺 -->
+            <div class="vernier-caliper" id="lsVernierTrack" role="slider" aria-label="听力播放进度标尺" tabindex="0">
+              <div class="vernier-swept" id="lsVernierSwept"></div>
+              <div class="vernier-ticks"></div>
+              <div class="vernier-cursor" id="lsVernierCursor" style="left: 0%;">
+                <span class="vernier-needle"></span>
+                <span class="vernier-readout" id="lsVernierReadout">S01 / 00:00</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 阶段一 & 阶段二共用：客观题作答与批改列表 -->
+          <div class="listen-questions-zone">
+            <div class="eyebrow-row">
+              <span class="eyebrow" id="lsStageEyebrow">STAGE 01 // 盲听作答（交卷后解锁中英原文与证据定位）</span>
+              <span class="eyebrow-meta" id="lsAnsweredCount">已选 0 / 3</span>
+            </div>
+            <div class="mc-list" id="lsQuestionsContainer"></div>
+
+            <div class="action-bar listen-submit-bar">
+              <button type="button" class="ink-btn" id="btnSubmitListen">交卷并一次性批改</button>
+              <button type="button" class="ghost-btn hidden" id="btnResetListen">重新盲听作答</button>
+            </div>
+          </div>
+
+          <!-- 阶段二解锁：双语对照原文（支持点击任意句跳转、划词点词查词） -->
+          <div class="transcript-zone hidden" id="lsTranscriptZone">
+            <div class="review-datum-line">
+              <span class="eyebrow">STAGE 02 // 听力双语精校原文（点击句子可单句播报，点选英文词可查词）</span>
+            </div>
+            <div class="transcript-list lookup-zone" id="lsTranscriptList"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 03 / 生词本（间隔重复） ==================== -->
+    <section class="module-pane" id="pane-vocab" aria-label="生词记忆">
+      <div class="single-sheet-header">
+        <div class="datum-number-wrap">
+          <span class="serif-breaker" id="vocabCountSerif">00</span>
+          <span class="datum-tag">LEXICON // 间隔重复生词账本</span>
+        </div>
+        <div class="subview-tabs">
+          <button type="button" class="ghost-btn active" id="btnVocabListView">列表自测模式</button>
+          <button type="button" class="ghost-btn" id="btnVocabCardView">闪卡复习 (SM-2)</button>
+        </div>
+      </div>
+
+      <!-- 每日背词游标卡尺精密刻度条 -->
+      <div class="vocab-caliper-strip">
+        <div class="eyebrow-row">
+          <span class="eyebrow">DAILY CALIBRATION // 今日复习微目标刻度（满 10 词自动达成打卡条件）</span>
+          <span class="eyebrow-meta" id="vocabDailyReadout">今日已复习 0 / 10 词 · 待复习 0 词</span>
+        </div>
+        <div class="vernier-caliper readonly">
+          <div class="vernier-swept" id="vocabVernierSwept"></div>
+          <div class="vernier-ticks"></div>
+          <div class="vernier-cursor" id="vocabVernierCursor" style="left: 0%;">
+            <span class="vernier-needle"></span>
+            <span class="vernier-readout" id="vocabVernierTag">00 / 10</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 列表模式 -->
+      <div id="vocabListSection">
+        <div class="toolbar-strip">
+          <div class="toolbar-left">
+            <button type="button" class="ghost-btn small" id="btnMaskEn">遮蔽英文: OFF</button>
+            <button type="button" class="ghost-btn small" id="btnMaskZh">遮蔽中文: OFF</button>
+          </div>
+          <div class="toolbar-right">
+            <input type="text" id="manualWordEn" class="paper-input inline-input" placeholder="英文单词/词组" />
+            <input type="text" id="manualWordZh" class="paper-input inline-input" placeholder="中文释义" />
+            <button type="button" class="ink-btn small" id="btnAddManualWord">+ 手动录入</button>
+          </div>
+        </div>
+        <div class="ledger-table-wrap">
+          <div class="vocab-ledger" id="vocabLedgerList"></div>
+        </div>
+      </div>
+
+      <!-- 闪卡复习模式 (SM-2) -->
+      <div id="vocabFlashcardSection" class="hidden">
+        <div class="flashcard-stage" id="flashcardStage">
+          <!-- 由 app.js 渲染当前待复习闪卡 -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 04 / 错题本 ==================== -->
+    <section class="module-pane" id="pane-mistake" aria-label="错题归档">
+      <div class="single-sheet-header">
+        <div class="datum-number-wrap">
+          <span class="serif-breaker" id="mistakeCountSerif">00</span>
+          <span class="datum-tag">ERRATA // 翻译错句与听力错题归档</span>
+        </div>
+        <div class="subview-tabs">
+          <button type="button" class="ghost-btn active" id="btnMistakeTabTr">翻译错句</button>
+          <button type="button" class="ghost-btn" id="btnMistakeTabLs">听力错题</button>
+        </div>
+      </div>
+
+      <div id="mistakeTrList" class="errata-list"></div>
+      <div id="mistakeLsList" class="errata-list hidden"></div>
+    </section>
+
+    <!-- ==================== 05 / 打卡热力图 ==================== -->
+    <section class="module-pane" id="pane-checkin" aria-label="每日打卡">
+      <div class="single-sheet-header">
+        <div class="datum-number-wrap">
+          <span class="serif-breaker" id="checkinDaysSerif">00</span>
+          <span class="datum-tag">CHRONICLE // 近 12 周冬日精练记录</span>
+        </div>
+        <div class="eyebrow-meta" id="checkinTodayDateLabel"></div>
+      </div>
+
+      <div class="checkin-grid-layout">
+        <!-- 左侧：今日微目标达标台 -->
+        <div class="checkin-goal-panel">
+          <div class="eyebrow-row">
+            <span class="eyebrow">MICRO-TARGET // 今日达标判定（满足任意一项即可盖章）</span>
+          </div>
+          <ul class="criterion-list" id="checkinCriteriaList"></ul>
+
+          <label class="field-label" for="checkinNoteInput">今日一行复盘（选填）</label>
+          <input
+            type="text"
+            id="checkinNoteInput"
+            class="paper-input"
+            maxlength="120"
+            placeholder="记录今日易错句型、连读盲区或生词..."
+          />
+
+          <div class="action-bar">
+            <button type="button" class="ink-btn" id="btnStampCheckin">达标盖章打卡</button>
+            <span class="status-line" id="checkinHintText"></span>
+          </div>
+        </div>
+
+        <!-- 右侧：12周冰蓝矿物热力图 + 气象站实体墨印 -->
+        <div class="heatmap-panel">
+          <div class="eyebrow-row">
+            <span class="eyebrow">84-DAY MATRIX // 近 12 周热力矩阵（点击任意日期格回看记录）</span>
+          </div>
+
+          <div class="heatmap-stamp-stage">
+            <!-- 核心视觉签名 2：气象站/旧借阅卡实体矩形印戳 -->
+            <div class="physical-ink-stamp hidden" id="checkinInkStamp">
+              <span class="stamp-top">WINTER ATELIER // VERIFIED</span>
+              <span class="stamp-main" id="stampDateText">LOGGED // 2026.12.14</span>
+            </div>
+
+            <div class="heatmap-weekdays">
+              <span>MON</span><span>TUE</span><span>WED</span><span>THU</span><span>FRI</span><span>SAT</span><span>SUN</span>
+            </div>
+            <div class="heatmap-matrix" id="heatmapMatrix"></div>
+          </div>
+
+          <div class="heatmap-legend-row">
+            <span class="eyebrow-meta">LESS</span>
+            <span class="legend-cell lv-0"></span>
+            <span class="legend-cell lv-1"></span>
+            <span class="legend-cell lv-2"></span>
+            <span class="legend-cell lv-3"></span>
+            <span class="eyebrow-meta">MORE</span>
+          </div>
+
+          <!-- 点击格子回看历史详情 -->
+          <div class="history-day-inspector" id="heatmapDayDetail">
+            点击上方任意日期方格，查看当日练习量与复盘手记。
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 手机端底部固定单排标签栏 (< 768px 显示) -->
+  <nav class="mobile-bottom-nav" id="mobileNav" aria-label="手机端底部模块导航">
+    <button type="button" class="mob-tab active" data-tab="translate">
+      <span class="mob-idx">01</span>
+      <span class="mob-name">翻译</span>
+    </button>
+    <button type="button" class="mob-tab" data-tab="listen">
+      <span class="mob-idx">02</span>
+      <span class="mob-name">听力</span>
+    </button>
+    <button type="button" class="mob-tab" data-tab="vocab">
+      <span class="mob-idx">03</span>
+      <span class="mob-name">生词</span>
+    </button>
+    <button type="button" class="mob-tab" data-tab="mistake">
+      <span class="mob-idx">04</span>
+      <span class="mob-name">错题</span>
+    </button>
+    <button type="button" class="mob-tab" data-tab="checkin">
+      <span class="mob-idx">05</span>
+      <span class="mob-name">打卡</span>
+    </button>
+  </nav>
+
+  <!-- 电脑端纸面边框查词浮窗 -->
+  <div class="dict-popover hidden" id="dictPopover" role="dialog" aria-label="单词释义">
+    <div class="dict-head">
+      <div>
+        <strong class="dict-word" id="popWord">word</strong>
+        <span class="dict-phonetic" id="popPhonetic"></span>
+      </div>
+      <button type="button" class="text-btn" id="popSpeakBtn">朗读</button>
+    </div>
+    <div class="dict-stem-note" id="popStemNote"></div>
+    <div class="dict-meanings" id="popMeanings"></div>
+    <div class="dict-foot">
+      <button type="button" class="ink-btn small" id="popAddVocabBtn">+ 收录生词</button>
+      <button type="button" class="text-btn" id="popCloseBtn">关闭</button>
+    </div>
+  </div>
+
+  <!-- 手机端底部滑出薄层释义抽屉 -->
+  <div class="dict-drawer-backdrop hidden" id="dictDrawerBackdrop"></div>
+  <div class="dict-drawer hidden" id="dictDrawer" role="dialog" aria-label="移动端单词释义">
+    <div class="dict-head">
+      <div>
+        <strong class="dict-word" id="drwWord">word</strong>
+        <span class="dict-phonetic" id="drwPhonetic"></span>
+      </div>
+      <div class="dict-head-actions">
+        <button type="button" class="ghost-btn small" id="drwSpeakBtn">朗读</button>
+        <button type="button" class="text-btn" id="drwCloseBtn">收起</button>
+      </div>
+    </div>
+    <div class="dict-stem-note" id="drwStemNote"></div>
+    <div class="dict-meanings" id="drwMeanings"></div>
+    <div class="dict-foot">
+      <button type="button" class="ink-btn small full-w" id="drwAddVocabBtn">+ 收录生词本</button>
+    </div>
+  </div>
+
+  <!-- API 配置与跨端数据备份弹窗 -->
+  <div class="modal-backdrop hidden" id="settingsModal">
+    <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+      <div class="modal-header">
+        <span class="eyebrow" id="settingsModalTitle">SETTINGS // AI 接口与跨端数据同步</span>
+        <button type="button" class="text-btn" id="btnCloseSettings">关闭 [ESC]</button>
+      </div>
+
+      <div class="modal-grid">
+        <!-- 左栏：OpenAI 兼容接口配置 -->
+        <div class="modal-col">
+          <div class="eyebrow-row">
+            <span class="eyebrow">01 / OPENAI 兼容接口（仅保存在本地浏览器）</span>
+          </div>
+          <div class="preset-row">
+            <span class="eyebrow-meta">快速预设：</span>
+            <button type="button" class="text-btn preset-api-btn" data-url="https://open.bigmodel.cn/api/paas/v4" data-model="glm-4.7-flash">智谱(免费)</button>
+            <button type="button" class="text-btn preset-api-btn" data-url="https://api.siliconflow.cn/v1" data-model="Qwen/Qwen2.5-7B-Instruct">硅基流动(送额度)</button>
+            <button type="button" class="text-btn preset-api-btn" data-url="https://api.deepseek.com/v1" data-model="deepseek-flash">DeepSeek</button>
+            <button type="button" class="text-btn preset-api-btn" data-url="https://dashscope.aliyuncs.com/compatible-mode/v1" data-model="qwen-plus">通义千问</button>
+          </div>
+
+          <label class="field-label" for="cfgBaseUrl">Base URL</label>
+          <input type="text" id="cfgBaseUrl" class="paper-input" value="https://open.bigmodel.cn/api/paas/v4" placeholder="https://open.bigmodel.cn/api/paas/v4" />
+
+          <label class="field-label" for="cfgApiKey">API Key</label>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <input type="password" id="cfgApiKey" class="paper-input" placeholder="粘贴密钥..." autocomplete="off" style="flex:1;" />
+            <button type="button" class="text-btn" id="btnToggleApiKeyVis" style="flex-shrink:0;white-space:nowrap;">显示</button>
+          </div>
+
+          <label class="field-label" for="cfgModelName">Model Name</label>
+          <input type="text" id="cfgModelName" class="paper-input" value="glm-4.7-flash" placeholder="glm-4.7-flash" />
+
+          <div class="panel-btn-row" style="flex-wrap:wrap;">
+            <button type="button" class="ink-btn small" id="btnSaveApiConfig">保存接口配置</button>
+            <button type="button" class="ghost-btn small" id="btnTestApiConfig">测试连接</button>
+            <button type="button" class="ghost-btn small" id="btnClearApiConfig">清空 Key</button>
+          </div>
+          <div class="status-line hidden" id="cfgTestFeedback" style="font-family:var(--font-mono);font-size:12px;"></div>
+          <p class="sidebar-note" id="cfgSaveFeedback">未配置 Key 时，全站翻译批改与听力析错均可使用内置演示模式完整体验。</p>
+
+          <!-- 三步免费获取 Key 引导区 -->
+          <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--rule);box-shadow:inset 0 1px 0 var(--ice-bevel);">
+            <div class="eyebrow" style="margin-bottom:8px;">QUICK GUIDE // 三步免费获取 Key</div>
+            <div style="display:flex;flex-direction:column;gap:5px;font-size:12px;line-height:1.6;color:var(--ink-muted);">
+              <div>
+                <span style="font-family:var(--font-mono);color:var(--ink);">01.</span>
+                点击前往
+                <a href="https://open.bigmodel.cn" target="_blank" rel="noopener noreferrer" style="color:var(--ink);text-decoration:underline;text-underline-offset:3px;">智谱开放平台 (https://open.bigmodel.cn)</a>
+                免费注册/登录
+              </div>
+              <div>
+                <span style="font-family:var(--font-mono);color:var(--ink);">02.</span>
+                点击右上角「API Keys」新建并复制密钥（<span style="font-family:var(--font-mono);color:var(--ink);">glm-4.7-flash</span> 免费调用）
+              </div>
+              <div>
+                <span style="font-family:var(--font-mono);color:var(--ink);">03.</span>
+                粘贴至上方输入框，点击「测试连接」通过后保存即可
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右栏：JSON 导出导入 & 微信跨端同步码 -->
+        <div class="modal-col">
+          <div class="eyebrow-row">
+            <span class="eyebrow">02 / 文件备份与双端文本同步码</span>
+          </div>
+          <div class="btn-row-grid">
+            <button type="button" class="ghost-btn small" id="btnExportJson">导出 .json 备份</button>
+            <label class="ghost-btn small file-label-btn">
+              导入 .json 恢复
+              <input type="file" id="inputImportJson" accept=".json,application/json" class="hidden" />
+            </label>
+          </div>
+
+          <label class="field-label" for="syncCodeTextarea">跨端同步码（复制后可通过微信发送至手机/电脑粘贴恢复）</label>
+          <textarea
+            id="syncCodeTextarea"
+            class="paper-textarea compact mono"
+            rows="4"
+            placeholder="点击下方「生成并复制同步码」，或在此粘贴另一台设备的同步码..."
+          ></textarea>
+          <div class="panel-btn-row">
+            <button type="button" class="ink-btn small" id="btnCopySyncCode">一键复制同步码</button>
+            <button type="button" class="ghost-btn small" id="btnRestoreSyncCode">粘贴恢复进度</button>
+          </div>
+          <p class="status-line" id="syncFeedback"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 极简纸条轻提示 -->
+  <div class="paper-toast hidden" id="paperToast" role="status" aria-live="polite"></div>
+
+  <!-- 按顺序引入 4 个纯前端脚本，零构建工具、直接双击运行无 CORS 问题 -->
+  <script src="snow.js"></script>
+  <script src="dict.js"></script>
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
