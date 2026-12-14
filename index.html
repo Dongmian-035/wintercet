@@ -138,7 +138,16 @@
           <div class="draft-section">
             <div class="eyebrow-row">
               <span class="eyebrow">MANUSCRIPT // 英文译稿（任意英文词双击或点选可秒查）</span>
-              <span class="eyebrow-meta" id="trWordCount">0 WORDS</span>
+              <div class="timer-controls-inline">
+                <span class="eyebrow-meta" id="trWordCount">0 WORDS</span>
+                <span class="ctrl-sep">|</span>
+                <button type="button" class="text-btn timer-toggle-btn" id="btnTrTimerToggle" title="开始或暂停 25 分钟四六级考场倒计时">考场计时 [25:00]</button>
+                <button type="button" class="text-btn hidden" id="btnTrTimerReset" title="重置为 25:00">重置</button>
+              </div>
+            </div>
+            <div class="timer-alert-strip hidden" id="trTimerAlertBanner" role="status">
+              <span>考场 25 分钟计时已结束 — 译稿保持可编辑状态，可继续完善或直接提交批改。</span>
+              <button type="button" class="text-btn" id="btnDismissTrTimerAlert">知道了</button>
             </div>
             <textarea
               id="trDraftInput"
@@ -210,7 +219,7 @@
           <div class="sidebar-block">
             <div class="eyebrow-row">
               <span class="eyebrow">AUDIO ARCHIVE // 听力题库</span>
-              <span class="eyebrow-meta" id="lsProgressSummary">0 / 5 已练</span>
+              <span class="eyebrow-meta" id="lsProgressSummary">0 / 8 已练</span>
             </div>
             <div class="question-index-list" id="lsSetList"></div>
           </div>
@@ -222,7 +231,7 @@
             <button type="button" class="ghost-btn full-w" id="btnToggleAiGenLs">AI 生成新听力</button>
 
             <div class="inline-drawer hidden" id="aiGenLsPanel">
-              <label class="field-label" for="aiLsTypeSelect">四级听力题型</label>
+              <label class="field-label" for="aiLsTypeSelect" id="aiLsTypeLabel">四级听力题型</label>
               <select id="aiLsTypeSelect" class="paper-select">
                 <option value="News Report">短篇新闻 (News Report)</option>
                 <option value="Long Conversation">长对话 (Long Conversation · 男女双音色)</option>
@@ -314,8 +323,13 @@
 
           <!-- 阶段二解锁：双语对照原文（支持点击任意句跳转、划词点词查词） -->
           <div class="transcript-zone hidden" id="lsTranscriptZone">
-            <div class="review-datum-line">
+            <div class="review-datum-line cloze-header-bar">
               <span class="eyebrow">STAGE 02 // 听力双语精校原文（点击句子可单句播报，点选英文词可查词）</span>
+              <div class="cloze-toolbar">
+                <button type="button" class="ghost-btn small" id="btnToggleLsCloze">核心词挖空听写: OFF</button>
+                <button type="button" class="ink-btn small hidden" id="btnCheckLsCloze">核对拼写</button>
+                <span class="eyebrow-meta hidden" id="lsClozeScore"></span>
+              </div>
             </div>
             <div class="transcript-list lookup-zone" id="lsTranscriptList"></div>
           </div>
@@ -327,8 +341,8 @@
     <section class="module-pane" id="pane-vocab" aria-label="四级词库与生词本">
       <div class="single-sheet-header">
         <div class="datum-number-wrap">
-          <span class="serif-breaker" id="vocabCountSerif">52</span>
-          <span class="datum-tag">LEXICON // 四级分类词库与 AI 语境生词账本</span>
+          <span class="serif-breaker" id="vocabCountSerif">100</span>
+          <span class="datum-tag" id="vocabDatumTag">LEXICON // 四级分类词库与 AI 语境生词账本</span>
         </div>
         <div class="vocab-top-controls">
           <div class="accent-switch" id="vocabAccentSwitch" role="group" aria-label="英美发音切换">
@@ -343,22 +357,34 @@
         </div>
       </div>
 
+      <!-- 自定义词包/题包快捷导入条 -->
+      <div class="pack-import-strip">
+        <span class="eyebrow-meta">CUSTOM PACK // 支持合并导入外部词库、翻译或听力 JSON 题包（不覆盖内置题库）</span>
+        <div class="pack-import-actions">
+          <label class="ghost-btn small file-label-btn">
+            导入自定义词包/题包 (.json)
+            <input type="file" id="inputImportPackVocab" accept=".json,application/json" class="hidden" />
+          </label>
+          <button type="button" class="text-btn" id="btnDownloadPackTemplateVocab">下载模板示例</button>
+        </div>
+      </div>
+
       <!-- 四大词书分类切换横栏 -->
       <div class="vocab-books-bar" id="vocabBookTabs" role="tablist" aria-label="词书分类">
-        <button type="button" class="book-tab-btn active" data-book="cet4_core">
+        <button type="button" class="book-tab-btn active" data-book="core">
           <span class="book-tab-code">BOOK 01</span>
-          <span class="book-tab-name">四级核心高频词</span>
-          <span class="book-tab-cnt" id="bookCnt-cet4_core">52</span>
+          <span class="book-tab-name" id="bookName-core">四级核心高频词</span>
+          <span class="book-tab-cnt" id="bookCnt-core">100</span>
         </button>
         <button type="button" class="book-tab-btn" data-book="reading_synonym">
           <span class="book-tab-code">BOOK 02</span>
-          <span class="book-tab-name">阅读同义替换词</span>
-          <span class="book-tab-cnt" id="bookCnt-reading_synonym">52</span>
+          <span class="book-tab-name" id="bookName-reading_synonym">四级阅读同义替换词</span>
+          <span class="book-tab-cnt" id="bookCnt-reading_synonym">100</span>
         </button>
         <button type="button" class="book-tab-btn" data-book="listening_scene">
           <span class="book-tab-code">BOOK 03</span>
-          <span class="book-tab-name">听力场景高频词</span>
-          <span class="book-tab-cnt" id="bookCnt-listening_scene">52</span>
+          <span class="book-tab-name" id="bookName-listening_scene">四级听力场景高频词</span>
+          <span class="book-tab-cnt" id="bookCnt-listening_scene">100</span>
         </button>
         <button type="button" class="book-tab-btn" data-book="user_notebook">
           <span class="book-tab-code">BOOK 04</span>
@@ -418,9 +444,15 @@
           <span class="serif-breaker" id="mistakeCountSerif">00</span>
           <span class="datum-tag">ERRATA // 翻译错句与听力错题归档</span>
         </div>
-        <div class="subview-tabs">
-          <button type="button" class="ghost-btn active" id="btnMistakeTabTr">翻译错句</button>
-          <button type="button" class="ghost-btn" id="btnMistakeTabLs">听力错题</button>
+        <div class="errata-header-actions">
+          <div class="subview-tabs">
+            <button type="button" class="ghost-btn active" id="btnMistakeTabTr">翻译错句</button>
+            <button type="button" class="ghost-btn" id="btnMistakeTabLs">听力错题</button>
+          </div>
+          <div class="errata-export-btns">
+            <button type="button" class="ghost-btn small" id="btnCopyErrataMd">复制 Markdown</button>
+            <button type="button" class="ghost-btn small" id="btnExportErrataMd">导出 .md 文件</button>
+          </div>
         </div>
       </div>
 
@@ -649,6 +681,22 @@
             <button type="button" class="ghost-btn small" id="btnRestoreSyncCode">粘贴恢复进度</button>
           </div>
           <p class="status-line" id="syncFeedback"></p>
+
+          <!-- 外部词包 / 题包导入 -->
+          <div class="modal-sub-block">
+            <div class="eyebrow-row">
+              <span class="eyebrow">03 / 导入自定义词包与题包 (.json)</span>
+            </div>
+            <div class="btn-row-grid">
+              <label class="ghost-btn small file-label-btn">
+                导入自定义词包/题包 (.json)
+                <input type="file" id="inputImportPackSettings" accept=".json,application/json" class="hidden" />
+              </label>
+              <button type="button" class="ghost-btn small" id="btnDownloadPackTemplateSettings">下载模板示例</button>
+            </div>
+            <p class="sidebar-note">支持导入外部词汇数组或包含 vocab / translations / listenings 的 JSON 包，合并写入本地且不覆盖内置题库。</p>
+            <p class="status-line" id="packImportFeedback"></p>
+          </div>
         </div>
       </div>
     </div>

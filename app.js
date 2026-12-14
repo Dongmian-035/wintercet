@@ -119,8 +119,9 @@
       selectedLsId: "cet4-ls-01",
       lsMode: "practice", // 'practice' | 'exam'
       ttsAccent: "en-US", // 'en-US' | 'en-GB'
-      selectedVocabBook: "cet4_core", // 'cet4_core' | 'reading_synonym' | 'listening_scene' | 'user_notebook'
+      selectedVocabBook: "core", // 'core' | 'reading_synonym' | 'listening_scene' | 'user_notebook'
       vocabStatusMap: {}, // { [wordLower]: 'known' | 'fuzzy' | 'review' }
+      customBookWords: [], // 外部导入的自定义词包词条
       apiConfig: {
         baseUrl: "https://open.bigmodel.cn/api/paas/v4",
         apiKey: "",
@@ -165,11 +166,14 @@
         selectedLsId: parsed.selectedLsId || "cet4-ls-01",
         lsMode: parsed.lsMode === "exam" ? "exam" : "practice",
         ttsAccent: parsed.ttsAccent === "en-GB" ? "en-GB" : "en-US",
-        selectedVocabBook: parsed.selectedVocabBook || "cet4_core",
+        selectedVocabBook: window.CET_DICT && window.CET_DICT.normalizeBookId
+          ? window.CET_DICT.normalizeBookId(parsed.selectedVocabBook || "core")
+          : parsed.selectedVocabBook || "core",
         vocabStatusMap:
           parsed.vocabStatusMap && typeof parsed.vocabStatusMap === "object"
             ? parsed.vocabStatusMap
             : {},
+        customBookWords: Array.isArray(parsed.customBookWords) ? parsed.customBookWords : [],
         apiConfig: loadedApi,
         customTranslations: Array.isArray(parsed.customTranslations) ? parsed.customTranslations : [],
         customListenings: Array.isArray(parsed.customListenings) ? parsed.customListenings : [],
@@ -215,17 +219,43 @@
     return state.dailyActivity[key];
   }
 
-  /* ---------- 轻提示纸条 ---------- */
+  /* ---------- 轻提示纸条（支持 3 秒撤销按钮） ---------- */
   var toastTimer = null;
-  function showToast(msg) {
+  var pendingUndoFn = null;
+  function showToast(msg, undoOpts) {
     var el = document.getElementById("paperToast");
     if (!el) return;
-    el.textContent = msg;
+    pendingUndoFn = null;
+    if (undoOpts && typeof undoOpts.onUndo === "function") {
+      pendingUndoFn = undoOpts.onUndo;
+      el.innerHTML =
+        "<span>" +
+        esc(msg) +
+        '</span><button type="button" class="toast-undo-btn" id="btnToastUndo">' +
+        esc(undoOpts.label || "撤销") +
+        "</button>";
+      var undoBtn = document.getElementById("btnToastUndo");
+      if (undoBtn) {
+        undoBtn.addEventListener("click", function () {
+          var fn = pendingUndoFn;
+          pendingUndoFn = null;
+          el.classList.add("hidden");
+          if (toastTimer) window.clearTimeout(toastTimer);
+          if (fn) fn();
+        });
+      }
+    } else {
+      el.textContent = msg;
+    }
     el.classList.remove("hidden");
     if (toastTimer) window.clearTimeout(toastTimer);
-    toastTimer = window.setTimeout(function () {
-      el.classList.add("hidden");
-    }, 2600);
+    toastTimer = window.setTimeout(
+      function () {
+        pendingUndoFn = null;
+        el.classList.add("hidden");
+      },
+      undoOpts && undoOpts.durationMs ? undoOpts.durationMs : undoOpts ? 3000 : 2600
+    );
   }
 
   var esc = window.CET_DICT.escapeHtml;
@@ -426,7 +456,8 @@
     syncLevelButtons();
     renderTranslateModule();
     renderListenModule();
-    showToast("已切换至 " + newLevel + " 题库");
+    renderVocabModule(false);
+    showToast("已切换至 " + newLevel + " 题库与分类词库");
   }
 
   function syncLevelButtons() {
@@ -1376,13 +1407,19 @@
 
     btn.disabled = true;
     statusEl.textContent = "正在按 " + state.level + " 难度命题...";
-    var wordLen = state.level === "CET-6" ? "180~210字" : "140~165字";
+    var isCet6 = state.level === "CET-6";
+    var wordLen = isCet6 ? "180~210字" : "140~165字";
+    var difficultyGuide = isCet6
+      ? "难度要求（CET-6 六级）：包含高密度长难句、无灵主语或名词化表达、较高比例的抽象书面词汇与地道政策/学术短语。"
+      : "难度要求（CET-4 四级）：贴合大学英语四级核心词汇量，句式清晰流畅，重点考察基础时态、被动语态与常见固定搭配。";
     var sysPrompt =
       "你是中国大学英语四六级命题专家。请生成一道符合 " +
       state.level +
       " 考试标准与语体风格的段落汉译英新题（中文长度 " +
       wordLen +
-      "）。只返回纯 JSON 对象：\n" +
+      "）。" +
+      difficultyGuide +
+      "只返回纯 JSON 对象：\n" +
       '{"title":"题目标题","chinese":"中文段落原文","hints":[{"zh":"难点中文词","en":"英文提示"}],"reference":"地道高分参考英文译文"}';
     var usrPrompt = "命题主题方向：" + topic + "；考试级别：" + state.level;
 
@@ -2119,11 +2156,37 @@
     document.getElementById("btnSubmitListen").classList.toggle("hidden", recCur.submitted);
     document.getElementById("btnResetListen").classList.toggle("hidden", !recCur.submitted);
 
-    // 5. 交卷后解锁逐句双语对照原文及单句点击复读功能
+    // 5. 交卷后解锁逐句双语对照原文及单句点击复读 + 核心词挖空听写功能
+    var aiLsLbl = document.getElementById("aiLsTypeLabel");
+    if (aiLsLbl) {
+      aiLsLbl.textContent = state.level === "CET-6" ? "六级听力题型" : "四级听力题型";
+    }
+
+    if (lsClozeState.setId !== current.id) {
+      lsClozeState.setId = current.id;
+      lsClozeState.enabled = false;
+    }
+
     var tsZone = document.getElementById("lsTranscriptZone");
     var tsList = document.getElementById("lsTranscriptList");
+    var clozeToggleBtn = document.getElementById("btnToggleLsCloze");
+    var clozeCheckBtn = document.getElementById("btnCheckLsCloze");
+    var clozeScoreEl = document.getElementById("lsClozeScore");
+
     if (recCur.submitted) {
       tsZone.classList.remove("hidden");
+      if (clozeToggleBtn) {
+        clozeToggleBtn.textContent = "核心词挖空听写: " + (lsClozeState.enabled ? "ON" : "OFF");
+        clozeToggleBtn.classList.toggle("active", lsClozeState.enabled);
+      }
+      if (clozeCheckBtn) {
+        clozeCheckBtn.classList.toggle("hidden", !lsClozeState.enabled);
+      }
+      if (clozeScoreEl) {
+        clozeScoreEl.classList.add("hidden");
+        clozeScoreEl.textContent = "";
+      }
+
       var tsRows = [];
       for (var t = 0; t < current.transcript.length; t++) {
         var sent = current.transcript[t];
@@ -2135,6 +2198,9 @@
             ? '<span class="ts-role-tag male">MALE</span>'
             : "";
         var cleanDisplayEn = stripSpeakerPrefix(sent.en);
+        var enHtml = lsClozeState.enabled
+          ? buildClozeSentenceHtml(cleanDisplayEn, t)
+          : wrapWords(cleanDisplayEn);
 
         tsRows.push(
           '<div class="ts-sentence-item" id="ts-row-' +
@@ -2152,7 +2218,7 @@
             "<div>" +
             '<div class="ts-en">' +
             roleBadge +
-            wrapWords(cleanDisplayEn) +
+            enHtml +
             "</div>" +
             '<div class="ts-zh">' +
             esc(sent.zh) +
@@ -2166,6 +2232,105 @@
       tsZone.classList.add("hidden");
       tsList.innerHTML = "";
     }
+  }
+
+  /* ---------- 听力 STAGE 02 核心词挖空听写引擎 (Cloze Mode) ---------- */
+  var lsClozeState = {
+    enabled: false,
+    setId: ""
+  };
+
+  var CLOZE_STOPWORDS = {
+    that: 1, this: 1, with: 1, from: 1, they: 1, them: 1, their: 1, there: 1,
+    have: 1, been: 1, were: 1, will: 1, would: 1, could: 1, should: 1, about: 1,
+    into: 1, over: 1, also: 1, than: 1, then: 1, when: 1, where: 1, while: 1,
+    which: 1, what: 1, your: 1, more: 1, most: 1, some: 1, such: 1, only: 1,
+    just: 1, very: 1, much: 1, many: 1, each: 1, both: 1, after: 1, before: 1,
+    being: 1, does: 1, doing: 1, done: 1, here: 1, these: 1, those: 1, because: 1,
+    through: 1, during: 1, under: 1, since: 1, until: 1, rather: 1, other: 1
+  };
+
+  function buildClozeSentenceHtml(sentence, sentIdx) {
+    var tokens = String(sentence || "").split(/([A-Za-z]+)/);
+    var candidates = [];
+    for (var i = 0; i < tokens.length; i++) {
+      var tok = tokens[i];
+      if (/^[A-Za-z]{4,}$/.test(tok) && !CLOZE_STOPWORDS[tok.toLowerCase()]) {
+        candidates.push({ idx: i, len: tok.length, word: tok });
+      }
+    }
+    var targetCount = Math.min(candidates.length, candidates.length >= 6 ? 3 : 2);
+    var chosenMap = {};
+    if (targetCount > 0) {
+      // 按句内位置均匀抽选 2~3 个实词（偏重较长核心实词），保证每次开启稳定一致
+      var step = candidates.length / targetCount;
+      for (var k = 0; k < targetCount; k++) {
+        var pickPos = Math.min(
+          candidates.length - 1,
+          Math.floor(k * step + ((sentIdx + k) % Math.max(1, Math.floor(step))))
+        );
+        chosenMap[candidates[pickPos].idx] = true;
+      }
+    }
+
+    var out = [];
+    for (var j = 0; j < tokens.length; j++) {
+      var part = tokens[j];
+      if (chosenMap[j]) {
+        var chWidth = Math.max(5, Math.min(16, part.length + 2));
+        var hint = part.charAt(0) + "_".repeat(Math.min(6, Math.max(2, part.length - 1)));
+        out.push(
+          '<span class="cloze-slot">' +
+            '<input type="text" class="cloze-input" data-cloze-ans="' +
+            esc(part) +
+            '" placeholder="' +
+            esc(hint) +
+            '" style="width:' +
+            chWidth +
+            'ch;" autocomplete="off" spellcheck="false" />' +
+            '<span class="cloze-ans-hint hidden"></span>' +
+            "</span>"
+        );
+      } else {
+        out.push(esc(part));
+      }
+    }
+    return out.join("");
+  }
+
+  function gradeClozeInput(inp) {
+    if (!inp) return false;
+    var ans = String(inp.getAttribute("data-cloze-ans") || "").trim();
+    var val = String(inp.value || "").trim();
+    var ok = val.toLowerCase() === ans.toLowerCase();
+    inp.classList.toggle("cloze-ok", ok);
+    inp.classList.toggle("cloze-bad", !ok);
+    var hintEl = inp.parentNode ? inp.parentNode.querySelector(".cloze-ans-hint") : null;
+    if (hintEl) {
+      if (ok) {
+        hintEl.textContent = "";
+        hintEl.classList.add("hidden");
+      } else {
+        hintEl.textContent = "[" + ans + "]";
+        hintEl.classList.remove("hidden");
+      }
+    }
+    return ok;
+  }
+
+  function checkAllClozeInputs() {
+    var inputs = document.querySelectorAll("#lsTranscriptList .cloze-input");
+    if (!inputs.length) return;
+    var right = 0;
+    for (var i = 0; i < inputs.length; i++) {
+      if (gradeClozeInput(inputs[i])) right++;
+    }
+    var scoreEl = document.getElementById("lsClozeScore");
+    if (scoreEl) {
+      scoreEl.textContent = "听写核对 // " + right + " / " + inputs.length + " 正确";
+      scoreEl.classList.remove("hidden");
+    }
+    showToast("听写拼写核对完成：" + right + " / " + inputs.length);
   }
 
   function handleSubmitListening() {
@@ -2369,12 +2534,18 @@
     }
 
     btn.disabled = true;
-    statusEl.textContent = "正在按四级标准生成双语音频脚本与 3 道选择题...";
+    var lvlCn = state.level === "CET-6" ? "六级" : "四级";
+    statusEl.textContent = "正在按" + lvlCn + "标准生成双语音频脚本与 3 道选择题...";
 
     var roleRule =
       categoryKey === "Long Conversation"
         ? '长对话必须由一男一女交替发言 6~8 句，每句 speaker 字段严格交替填 "female" 或 "male"，en 以 "Woman: " 或 "Man: " 开头。'
         : '共 6 句连贯英文脚本，每句 speaker 填 "narrator"。';
+
+    var levelRule =
+      state.level === "CET-6"
+        ? "难度要求（CET-6 六级）：提升信息密度与复合句比例，大量使用隐性同义替换，并提高四个选项的干扰度。"
+        : "难度要求（CET-4 四级）：贴合四级核心词汇与日常/新闻语速节奏，设问清晰明确，聚焦关键事实与主旨细节。";
 
     var sysPrompt =
       "你是大学英语" +
@@ -2383,6 +2554,7 @@
       categoryKey +
       "】听力材料及 3 道四选一选择题。" +
       roleRule +
+      levelRule +
       "必须只返回纯 JSON 对象（严禁包含 Markdown 代码块标记）：\n" +
       "{\n" +
       '  "title": "简明中文标题",\n' +
@@ -2659,9 +2831,23 @@
     }
   }
 
-  // 统一获取当前选中词书的标准化词条列表
+  // 统一获取当前选中词书的标准化词条列表（按当前 CET-4 / CET-6 动态切换并合并自定义导入词包）
+  function getCustomWordsForBook(bookId, level) {
+    var arr = Array.isArray(state.customBookWords) ? state.customBookWords : [];
+    var normBook = window.CET_DICT.normalizeBookId ? window.CET_DICT.normalizeBookId(bookId) : bookId;
+    return arr.filter(function (w) {
+      var wLvl = w.level === "CET-6" ? "CET-6" : "CET-4";
+      var wBook = window.CET_DICT.normalizeBookId
+        ? window.CET_DICT.normalizeBookId(w.book || "core")
+        : w.book || "core";
+      return wLvl === level && wBook === normBook;
+    });
+  }
+
   function getActiveBookNormalizedItems() {
-    var bookId = state.selectedVocabBook || "cet4_core";
+    var bookId = window.CET_DICT.normalizeBookId
+      ? window.CET_DICT.normalizeBookId(state.selectedVocabBook || "core")
+      : state.selectedVocabBook || "core";
     if (bookId === "user_notebook") {
       return state.vocabList.map(function (v) {
         return {
@@ -2685,8 +2871,24 @@
       });
     }
 
-    var rawWords = window.CET_DICT.getBookWords(bookId) || [];
-    return rawWords.map(function (w) {
+    var builtIn = window.CET_DICT.getBookWords(bookId, state.level) || [];
+    var extra = getCustomWordsForBook(bookId, state.level);
+    var seen = {};
+    var combined = [];
+    for (var i = 0; i < builtIn.length; i++) {
+      var k1 = String(builtIn[i].word || "").toLowerCase();
+      if (!k1 || seen[k1]) continue;
+      seen[k1] = true;
+      combined.push(builtIn[i]);
+    }
+    for (var j = 0; j < extra.length; j++) {
+      var k2 = String(extra[j].word || "").toLowerCase();
+      if (!k2 || seen[k2]) continue;
+      seen[k2] = true;
+      combined.push(extra[j]);
+    }
+
+    return combined.map(function (w) {
       return {
         key: w.word.toLowerCase(),
         vocabId: "",
@@ -2830,14 +3032,31 @@
       );
     }
 
-    // 2. 更新四大词书角标与选中态
-    var booksMeta = window.CET_DICT.getBooksMeta();
+    // 2. 更新四六级联动标题与四大词书角标、名称及选中态
+    var lvlCn = state.level === "CET-6" ? "六级" : "四级";
+    var vocabDatumEl = document.getElementById("vocabDatumTag");
+    if (vocabDatumEl) {
+      vocabDatumEl.textContent = "LEXICON // " + lvlCn + "分类词库与 AI 语境生词账本";
+    }
+    if (window.CET_DICT.normalizeBookId) {
+      state.selectedVocabBook = window.CET_DICT.normalizeBookId(state.selectedVocabBook || "core");
+    }
+
+    var booksMeta = window.CET_DICT.getBooksMeta(state.level);
     for (var b = 0; b < booksMeta.length; b++) {
       var bm = booksMeta[b];
+      var nameEl = document.getElementById("bookName-" + bm.id);
+      if (nameEl) {
+        nameEl.textContent = bm.name;
+      }
       var cntEl = document.getElementById("bookCnt-" + bm.id);
       if (cntEl) {
-        cntEl.textContent =
-          bm.id === "user_notebook" ? state.vocabList.length : bm.words.length;
+        if (bm.id === "user_notebook") {
+          cntEl.textContent = state.vocabList.length;
+        } else {
+          var customCnt = getCustomWordsForBook(bm.id, state.level).length;
+          cntEl.textContent = bm.words.length + customCnt;
+        }
       }
     }
     var bookTabBtns = document.querySelectorAll("#vocabBookTabs .book-tab-btn");
@@ -3172,8 +3391,73 @@
      ========================================================================== */
   var mistakeUi = {
     subTab: "tr", // 'tr' | 'ls'
-    repracticeOpenId: null
+    repracticeOpenId: null,
+    lsRepracticeOpenId: null,
+    lsRepracticePicked: {}
   };
+
+  function buildErrataMarkdown() {
+    var today = getTodayKey();
+    var lines = [];
+    lines.push("# CET ATELIER 错题归档 (" + today + ")");
+    lines.push("");
+    lines.push("## 一、翻译错句 (" + state.mistakes.translations.length + ")");
+    lines.push("");
+    if (!state.mistakes.translations.length) {
+      lines.push("> 暂无翻译错句记录。");
+      lines.push("");
+    } else {
+      for (var i = 0; i < state.mistakes.translations.length; i++) {
+        var m = state.mistakes.translations[i];
+        lines.push(
+          "### " +
+            (i + 1) +
+            ". [" +
+            (m.level || "CET-4") +
+            "] " +
+            (m.qTitle || "翻译练习") +
+            (m.issueTag ? " · " + m.issueTag : "")
+        );
+        lines.push("- **中文原句**：" + (m.chinese || ""));
+        lines.push("- **当时错译**：~~" + (m.userTranslation || "") + "~~");
+        lines.push("- **标准改法**：" + (m.corrected || ""));
+        if (m.lastRewrite) {
+          lines.push("- **二次重译**：" + m.lastRewrite);
+        }
+        if (m.explanation) {
+          lines.push("- **红笔解析**：" + m.explanation);
+        }
+        lines.push("");
+      }
+    }
+
+    lines.push("## 二、听力错题 (" + state.mistakes.listenings.length + ")");
+    lines.push("");
+    if (!state.mistakes.listenings.length) {
+      lines.push("> 暂无听力错题记录。");
+      lines.push("");
+    } else {
+      for (var j = 0; j < state.mistakes.listenings.length; j++) {
+        var lm = state.mistakes.listenings[j];
+        lines.push("### " + (j + 1) + ". [" + (lm.level || "CET-4") + "] " + (lm.setTitle || "听力练习"));
+        lines.push("- **题干**：" + (lm.prompt || ""));
+        if (lm.options) {
+          ["A", "B", "C", "D"].forEach(function (k) {
+            if (lm.options[k]) lines.push("  - " + k + ". " + lm.options[k]);
+          });
+        }
+        lines.push("- **误选 / 正解**：误选 `" + (lm.userChoice || "未选") + "` -> 正解 `" + (lm.answer || "") + "`");
+        if (lm.evidenceEn) {
+          lines.push("- **证据原句**：" + lm.evidenceEn + (lm.evidenceZh ? "（" + lm.evidenceZh + "）" : ""));
+        }
+        if (lm.explanation) {
+          lines.push("- **中文解析**：" + lm.explanation);
+        }
+        lines.push("");
+      }
+    }
+    return lines.join("\n");
+  }
 
   function renderMistakeModule() {
     var trArr = state.mistakes.translations;
@@ -3215,11 +3499,11 @@
             '<button type="button" class="ghost-btn small" data-toggle-repractice="' +
             esc(m.id) +
             '">' +
-            (isOpen ? "收起重练" : "原地重练") +
+            (isOpen ? "收起重练" : "隐去解析重练") +
             "</button> " +
             '<button type="button" class="text-btn" data-del-tr-mistake="' +
             esc(m.id) +
-            '">移除</button>' +
+            '">已攻克 (移出)</button>' +
             "</div>" +
             "</div>" +
             '<div class="errata-zh">' +
@@ -3233,7 +3517,7 @@
                 esc(m.explanation || "") +
                 "</div>"
               : '<div class="repractice-box">' +
-                '<div class="eyebrow" style="margin-bottom:6px;">RE-TRANSLATE // 已暂时隐藏原参考译句，请独立重写</div>' +
+                '<div class="eyebrow" style="margin-bottom:6px;">RE-TRANSLATE // 已隐去参考译文与红笔批注，请独立重写</div>' +
                 '<textarea class="paper-textarea compact" rows="2" id="repracticeInput-' +
                 esc(m.id) +
                 '" placeholder="在此重新翻译上方中文句...">' +
@@ -3242,7 +3526,7 @@
                 '<div class="panel-btn-row">' +
                 '<button type="button" class="ink-btn small" data-submit-repractice="' +
                 esc(m.id) +
-                '">对比新旧译文</button>' +
+                '">核对并对比新旧译文</button>' +
                 "</div>" +
                 (m.lastRewrite
                   ? '<div class="compare-result-grid">' +
@@ -3271,44 +3555,109 @@
       var lHtml = [];
       for (var j = 0; j < lsArr.length; j++) {
         var lm = lsArr[j];
+        var lsOpen = mistakeUi.lsRepracticeOpenId === lm.id;
+        var rePicked = mistakeUi.lsRepracticePicked[lm.id] || "";
+        var optKeys = ["A", "B", "C", "D"];
+        var reOptsHtml = "";
+        if (lsOpen && lm.options) {
+          var ro = [];
+          for (var ok = 0; ok < optKeys.length; ok++) {
+            var key = optKeys[ok];
+            var optText = lm.options[key] || "";
+            if (!optText) continue;
+            var btnCls = "errata-reopt-btn";
+            if (rePicked) {
+              if (key === lm.answer) btnCls += " is-right";
+              else if (key === rePicked && rePicked !== lm.answer) btnCls += " is-wrong";
+            }
+            ro.push(
+              '<button type="button" class="' +
+                btnCls +
+                '" data-ls-reopt-id="' +
+                esc(lm.id) +
+                '" data-ls-reopt-key="' +
+                key +
+                '"><strong>' +
+                key +
+                ".</strong> " +
+                esc(optText) +
+                "</button>"
+            );
+          }
+          reOptsHtml =
+            '<div class="repractice-box">' +
+            '<div class="eyebrow" style="margin-bottom:6px;">RE-LISTEN // 已隐去答案与解析，请重听证据句并重新作答' +
+            (lm.evidenceEn
+              ? ' <button type="button" class="text-btn" data-speak-word="' +
+                esc(lm.evidenceEn) +
+                '">[播报证据句]</button>'
+              : "") +
+            "</div>" +
+            '<div class="errata-repractice-options">' +
+            ro.join("") +
+            "</div>" +
+            (rePicked
+              ? '<div class="sidebar-note" style="margin-top:10px;color:' +
+                (rePicked === lm.answer ? "var(--pine)" : "var(--rust)") +
+                ';font-weight:600;">' +
+                (rePicked === lm.answer
+                  ? "重练正确 // 正解 " + esc(lm.answer) + "（可点击右上角「已攻克」移出错题本）"
+                  : "重练仍有误 // 你选了 " + esc(rePicked) + "，正解为 " + esc(lm.answer)) +
+                "</div>" +
+                (lm.explanation
+                  ? '<div class="sidebar-note">解析：' + esc(lm.explanation) + "</div>"
+                  : "")
+              : "") +
+            "</div>";
+        }
+
         lHtml.push(
           '<div class="errata-item">' +
             '<div class="errata-head">' +
             '<span class="errata-source-tag">' +
             esc(lm.level + " // " + lm.setTitle) +
             "</span>" +
+            "<div>" +
+            '<button type="button" class="ghost-btn small" data-toggle-ls-repractice="' +
+            esc(lm.id) +
+            '">' +
+            (lsOpen ? "收起重练" : "隐去解析重练") +
+            "</button> " +
             '<button type="button" class="text-btn" data-del-ls-mistake="' +
             esc(lm.id) +
-            '">移除</button>' +
+            '">已攻克 (移出)</button>' +
+            "</div>" +
             "</div>" +
             '<div class="mc-q-title" style="margin-bottom:8px;">' +
             wrapWords(lm.prompt) +
             "</div>" +
-            '<div style="font-size:13.5px;color:var(--rust);text-decoration:line-through;margin-bottom:4px;">误选 ' +
-            esc(lm.userChoice) +
-            ": " +
-            esc((lm.options && lm.options[lm.userChoice]) || "") +
-            "</div>" +
-            '<div style="font-size:13.5px;color:var(--pine);font-weight:600;margin-bottom:8px;">正解 ' +
-            esc(lm.answer) +
-            ": " +
-            wrapWords((lm.options && lm.options[lm.answer]) || "") +
-            "</div>" +
-            (lm.evidenceEn
-              ? '<div class="ai-err-analysis-box">' +
-                '<div><strong>证据原句：</strong><span class="lookup-zone">' +
-                wrapWords(lm.evidenceEn) +
-                '</span> <button type="button" class="text-btn" data-speak-word="' +
-                esc(lm.evidenceEn) +
-                '">播报此句</button></div>' +
-                '<div class="sidebar-note">' +
-                esc(lm.evidenceZh || "") +
+            (!lsOpen
+              ? '<div style="font-size:13.5px;color:var(--rust);text-decoration:line-through;margin-bottom:4px;">误选 ' +
+                esc(lm.userChoice) +
+                ": " +
+                esc((lm.options && lm.options[lm.userChoice]) || "") +
                 "</div>" +
-                '<div class="sidebar-note" style="margin-top:4px;">解析：' +
-                esc(lm.explanation || "") +
+                '<div style="font-size:13.5px;color:var(--pine);font-weight:600;margin-bottom:8px;">正解 ' +
+                esc(lm.answer) +
+                ": " +
+                wrapWords((lm.options && lm.options[lm.answer]) || "") +
                 "</div>" +
-                "</div>"
-              : "") +
+                (lm.evidenceEn
+                  ? '<div class="ai-err-analysis-box">' +
+                    '<div><strong>证据原句：</strong><span class="lookup-zone">' +
+                    wrapWords(lm.evidenceEn) +
+                    '</span> <button type="button" class="text-btn" data-speak-word="' +
+                    esc(lm.evidenceEn) +
+                    '">播报此句</button></div>' +
+                    '<div class="sidebar-note">' +
+                    esc(lm.evidenceZh || "") +
+                    "</div>" +
+                    '<div class="sidebar-note" style="margin-top:4px;">解析：' +
+                    esc(lm.explanation || "") +
+                    "</div>" +
+                    "</div>"
+                  : "")
+              : reOptsHtml) +
             "</div>"
         );
       }
@@ -3516,14 +3865,20 @@
     var keepApi = Object.assign({}, state.apiConfig);
     var defs = getDefaultState();
     state = Object.assign(defs, incoming);
-    // 兼容旧版本同步码：补齐新增的词库状态、生词本与 AI 听力字段
+    // 兼容旧版本同步码：补齐新增的词库状态、自定义词包、生词本与 AI 听力字段
     if (!state.vocabStatusMap || typeof state.vocabStatusMap !== "object") state.vocabStatusMap = {};
+    if (!Array.isArray(state.customBookWords)) state.customBookWords = [];
     if (!Array.isArray(state.customListenings)) state.customListenings = [];
     if (!Array.isArray(state.customTranslations)) state.customTranslations = [];
     if (!Array.isArray(state.vocabList)) state.vocabList = [];
     if (state.ttsAccent !== "en-GB") state.ttsAccent = "en-US";
-    if (!state.selectedVocabBook) state.selectedVocabBook = "cet4_core";
+    state.selectedVocabBook = window.CET_DICT && window.CET_DICT.normalizeBookId
+      ? window.CET_DICT.normalizeBookId(state.selectedVocabBook || "core")
+      : state.selectedVocabBook || "core";
     if (!state.mistakes) state.mistakes = { translations: [], listenings: [] };
+    if (window.CET_DICT && window.CET_DICT.registerCustomWords) {
+      window.CET_DICT.registerCustomWords(state.customBookWords);
+    }
     state.apiConfig = Object.assign({}, defs.apiConfig, incoming.apiConfig || {});
     // 保留本机已配置的 API Key，除非备份中明确含有非空 Key
     if (!incoming.apiConfig || !incoming.apiConfig.apiKey) {
@@ -3617,6 +3972,279 @@
 
   function closeSettingsModal() {
     document.getElementById("settingsModal").classList.add("hidden");
+  }
+
+  /* ==========================================================================
+     翻译 25 分钟考场倒计时器 (TrTimer)
+     ========================================================================== */
+  var TrTimer = {
+    totalSec: 25 * 60,
+    remainSec: 25 * 60,
+    running: false,
+    timerId: null,
+
+    format: function (sec) {
+      var s = Math.max(0, sec);
+      var mm = String(Math.floor(s / 60)).padStart(2, "0");
+      var ss = String(s % 60).padStart(2, "0");
+      return mm + ":" + ss;
+    },
+
+    render: function () {
+      var btn = document.getElementById("btnTrTimerToggle");
+      var resetBtn = document.getElementById("btnTrTimerReset");
+      if (!btn) return;
+      var label = this.running
+        ? "暂停计时 [" + this.format(this.remainSec) + "]"
+        : this.remainSec < this.totalSec && this.remainSec > 0
+        ? "继续计时 [" + this.format(this.remainSec) + "]"
+        : "考场计时 [" + this.format(this.remainSec) + "]";
+      btn.textContent = label;
+      btn.classList.toggle("timer-running", this.running && this.remainSec > 180);
+      btn.classList.toggle("timer-urgent", this.remainSec <= 180);
+      if (resetBtn) {
+        resetBtn.classList.toggle("hidden", !this.running && this.remainSec === this.totalSec);
+      }
+    },
+
+    toggle: function () {
+      var self = this;
+      if (this.running) {
+        this.pause();
+        return;
+      }
+      if (this.remainSec <= 0) {
+        this.remainSec = this.totalSec;
+      }
+      var alertEl = document.getElementById("trTimerAlertBanner");
+      if (alertEl) alertEl.classList.add("hidden");
+      this.running = true;
+      this.render();
+      this.timerId = window.setInterval(function () {
+        self.remainSec -= 1;
+        if (self.remainSec <= 0) {
+          self.remainSec = 0;
+          self.pause();
+          if (alertEl) alertEl.classList.remove("hidden");
+          showToast("25 分钟考场计时已结束，仍可继续作答或提交批改");
+        } else {
+          self.render();
+        }
+      }, 1000);
+    },
+
+    pause: function () {
+      this.running = false;
+      if (this.timerId) {
+        window.clearInterval(this.timerId);
+        this.timerId = null;
+      }
+      this.render();
+    },
+
+    reset: function () {
+      this.pause();
+      this.remainSec = this.totalSec;
+      var alertEl = document.getElementById("trTimerAlertBanner");
+      if (alertEl) alertEl.classList.add("hidden");
+      this.render();
+    }
+  };
+
+  /* ==========================================================================
+     外部自定义 JSON 词包 / 题包导入与模板下载（合并写入 localStorage，不覆盖内置题库）
+     ========================================================================== */
+  function downloadTextFile(filename, content, mime) {
+    var blob = new Blob([content], { type: mime || "application/json;charset=utf-8" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  function downloadPackTemplateJson() {
+    var template = {
+      packName: "CET-ATELIER 自定义词包与题包示例",
+      level: state.level,
+      vocab: [
+        {
+          word: "perseverance",
+          level: state.level,
+          book: "core",
+          uk: "/ˌpɜːsəˈvɪərəns/",
+          us: "/ˌpɜːrsəˈvɪrəns/",
+          pos: "n.",
+          zh: "毅力，坚持不懈",
+          example: "Success in language learning requires steady perseverance.",
+          exampleZh: "语言学习的成功需要持之以恒的毅力。"
+        }
+      ],
+      translations: [
+        {
+          level: state.level,
+          title: "示例自定义翻译题：二十四节气与生活",
+          chinese: "二十四节气不仅指导着中国古代农耕，也悄然融入了当代人的四季饮食与起居习惯之中。",
+          hints: [{ zh: "融入", en: "blend into" }],
+          reference: "The 24 Solar Terms not only guided ancient Chinese farming, but also quietly blend into modern people's seasonal diet and daily routines."
+        }
+      ],
+      listenings: [
+        {
+          level: state.level,
+          category: "News Report // 自定义听力",
+          title: "示例自定义听力：城市社区花园",
+          transcript: [
+            { id: "s1", speaker: "narrator", en: "Several neighborhoods have turned vacant lots into shared vegetable gardens for local families.", zh: "多个社区将闲置空地改造成供当地家庭共享的菜园。" },
+            { id: "s2", speaker: "narrator", en: "Residents say gardening together has strengthened neighborhood trust and lowered grocery bills.", zh: "居民们表示，共同种菜增强了邻里信任并降低了日常买菜开支。" }
+          ],
+          questions: [
+            {
+              prompt: "What benefit did residents mention about the shared gardens?",
+              options: {
+                A: "Free parking spaces.",
+                B: "Stronger neighborhood trust and lower grocery bills.",
+                C: "Longer subway operating hours.",
+                D: "Higher housing prices."
+              },
+              answer: "B",
+              evidenceSentenceId: "s2",
+              explanation: "第 2 句指出共同种菜增强了邻里信任并降低了买菜开支。"
+            }
+          ]
+        }
+      ]
+    };
+    downloadTextFile(
+      "cet-atelier-pack-template.json",
+      JSON.stringify(template, null, 2),
+      "application/json;charset=utf-8"
+    );
+    showToast("已下载模板示例 cet-atelier-pack-template.json");
+  }
+
+  function handleImportCustomPackFile(file) {
+    if (!file) return;
+    var fbEl = document.getElementById("packImportFeedback");
+    var reader = new FileReader();
+    reader.onload = function (ev) {
+      try {
+        var raw = JSON.parse(String(ev.target.result || ""));
+        var defaultLevel = raw && raw.level === "CET-6" ? "CET-6" : state.level;
+        var addedVocab = 0;
+        var addedTr = 0;
+        var addedLs = 0;
+
+        // 1. 支持直接导入词汇数组，或对象中的 vocab / words 字段
+        var vocabArr = Array.isArray(raw)
+          ? raw
+          : Array.isArray(raw && raw.vocab)
+          ? raw.vocab
+          : Array.isArray(raw && raw.words)
+          ? raw.words
+          : [];
+
+        if (!Array.isArray(state.customBookWords)) state.customBookWords = [];
+        var existingWordKeys = {};
+        for (var eIdx = 0; eIdx < state.customBookWords.length; eIdx++) {
+          var ew = state.customBookWords[eIdx];
+          existingWordKeys[(ew.level || "CET-4") + "::" + (ew.book || "core") + "::" + String(ew.word || "").toLowerCase()] = true;
+        }
+
+        for (var vi = 0; vi < vocabArr.length; vi++) {
+          var item = vocabArr[vi];
+          var wStr = String((item && (item.word || item.en || item.name)) || "").trim();
+          if (!wStr) continue;
+          var wLvl = item.level === "CET-6" ? "CET-6" : item.level === "CET-4" ? "CET-4" : defaultLevel;
+          var wBook = window.CET_DICT && window.CET_DICT.normalizeBookId
+            ? window.CET_DICT.normalizeBookId(item.book || "core")
+            : item.book || "core";
+          if (wBook === "user_notebook") wBook = "core";
+          var k = wLvl + "::" + wBook + "::" + wStr.toLowerCase();
+          if (existingWordKeys[k]) continue;
+          existingWordKeys[k] = true;
+          var zhText = item.zh || item.meaning || "";
+          if (!zhText && Array.isArray(item.trans)) {
+            zhText = item.trans.map(function (t) { return (t.pos ? t.pos + " " : "") + (t.cn || t.zh || ""); }).join("；");
+          }
+          state.customBookWords.push({
+            word: wStr,
+            level: wLvl,
+            book: wBook,
+            uk: item.uk || item.ukphone || item.phonetic || "",
+            us: item.us || item.usphone || item.phonetic || "",
+            pos: item.pos || "",
+            zh: zhText || "自定义导入词条",
+            example: item.example || "",
+            exampleZh: item.exampleZh || "",
+            extraTag: "自定义词包"
+          });
+          addedVocab++;
+        }
+
+        // 2. 导入自定义翻译题
+        var trArr = raw && Array.isArray(raw.translations) ? raw.translations : [];
+        for (var ti = 0; ti < trArr.length; ti++) {
+          var tItem = trArr[ti];
+          if (!tItem || !tItem.chinese) continue;
+          var tLvl = tItem.level === "CET-6" ? "CET-6" : tItem.level === "CET-4" ? "CET-4" : defaultLevel;
+          var nextTrNo = String(getTranslationsForLevel(tLvl).length + 1).padStart(2, "0");
+          state.customTranslations.push({
+            id: "pack-tr-" + Date.now() + "-" + ti,
+            level: tLvl,
+            no: nextTrNo,
+            source: tItem.source || tLvl + " 自定义题包",
+            title: tItem.title || "导入翻译题 " + nextTrNo,
+            chinese: String(tItem.chinese).trim(),
+            hints: Array.isArray(tItem.hints) ? tItem.hints : [],
+            reference: String(tItem.reference || "").trim(),
+            custom: true
+          });
+          addedTr++;
+        }
+
+        // 3. 导入自定义听力套题
+        var lsArr = raw && Array.isArray(raw.listenings) ? raw.listenings : [];
+        for (var li = 0; li < lsArr.length; li++) {
+          var lItem = lsArr[li];
+          if (!lItem || !Array.isArray(lItem.transcript) || !lItem.transcript.length) continue;
+          var lLvl = lItem.level === "CET-6" ? "CET-6" : lItem.level === "CET-4" ? "CET-4" : defaultLevel;
+          var normSet = normalizeGeneratedListeningSet(lItem, lItem.category || "Custom Pack", lLvl);
+          normSet.id = "pack-ls-" + Date.now() + "-" + li;
+          state.customListenings.push(normSet);
+          addedLs++;
+        }
+
+        if (addedVocab + addedTr + addedLs === 0) {
+          throw new Error("未检测到可导入的新词汇或题目（可能为空或已全部存在）");
+        }
+
+        if (window.CET_DICT && window.CET_DICT.registerCustomWords) {
+          window.CET_DICT.registerCustomWords(state.customBookWords);
+        }
+        saveAppState();
+        renderTranslateModule();
+        renderListenModule();
+        renderVocabModule(false);
+        var summary =
+          "导入成功 // 新增词条 " +
+          addedVocab +
+          " · 翻译题 " +
+          addedTr +
+          " · 听力套题 " +
+          addedLs;
+        if (fbEl) fbEl.textContent = summary;
+        showToast(summary);
+      } catch (err) {
+        var msg = "词包/题包导入失败：" + (err.message || "JSON 格式有误");
+        if (fbEl) fbEl.textContent = msg;
+        showToast(msg);
+      }
+    };
+    reader.readAsText(file);
   }
 
   /* ==========================================================================
@@ -3750,7 +4378,7 @@
         return;
       }
       var tsRow = e.target.closest("#lsTranscriptList .ts-sentence-item");
-      if (tsRow && !e.target.classList.contains("en-word")) {
+      if (tsRow && !e.target.classList.contains("en-word") && !e.target.closest(".cloze-slot")) {
         var selTxt = window.getSelection ? String(window.getSelection()).trim() : "";
         if (!selTxt) {
           ListenEngine.playSingleSentenceById(tsRow.getAttribute("data-sid"));
@@ -3957,10 +4585,53 @@
       var delTrM = e.target.closest("[data-del-tr-mistake]");
       if (delTrM) {
         var dId = delTrM.getAttribute("data-del-tr-mistake");
-        state.mistakes.translations = state.mistakes.translations.filter(function (x) {
-          return x.id !== dId;
-        });
-        saveAppState();
+        var rmIdx = -1;
+        var rmItem = null;
+        for (var ri = 0; ri < state.mistakes.translations.length; ri++) {
+          if (state.mistakes.translations[ri].id === dId) {
+            rmIdx = ri;
+            rmItem = state.mistakes.translations[ri];
+            break;
+          }
+        }
+        if (rmItem) {
+          state.mistakes.translations.splice(rmIdx, 1);
+          if (mistakeUi.repracticeOpenId === dId) mistakeUi.repracticeOpenId = null;
+          saveAppState();
+          renderMistakeModule();
+          showToast("已攻克并移出翻译错句", {
+            label: "撤销",
+            durationMs: 3000,
+            onUndo: function () {
+              state.mistakes.translations.splice(Math.min(rmIdx, state.mistakes.translations.length), 0, rmItem);
+              saveAppState();
+              renderMistakeModule();
+              showToast("已撤销移出");
+            }
+          });
+        }
+        return;
+      }
+
+      // 听力错题：隐去解析重练、交互选答案、已攻克移出(带 3 秒撤销)
+      var togLsRep = e.target.closest("[data-toggle-ls-repractice]");
+      if (togLsRep) {
+        var lmid = togLsRep.getAttribute("data-toggle-ls-repractice");
+        if (mistakeUi.lsRepracticeOpenId === lmid) {
+          mistakeUi.lsRepracticeOpenId = null;
+        } else {
+          mistakeUi.lsRepracticeOpenId = lmid;
+          delete mistakeUi.lsRepracticePicked[lmid];
+        }
+        renderMistakeModule();
+        return;
+      }
+
+      var lsReopt = e.target.closest("[data-ls-reopt-id]");
+      if (lsReopt) {
+        var roId = lsReopt.getAttribute("data-ls-reopt-id");
+        var roKey = lsReopt.getAttribute("data-ls-reopt-key");
+        mistakeUi.lsRepracticePicked[roId] = roKey;
         renderMistakeModule();
         return;
       }
@@ -3968,11 +4639,31 @@
       var delLsM = e.target.closest("[data-del-ls-mistake]");
       if (delLsM) {
         var dlId = delLsM.getAttribute("data-del-ls-mistake");
-        state.mistakes.listenings = state.mistakes.listenings.filter(function (x) {
-          return x.id !== dlId;
-        });
-        saveAppState();
-        renderMistakeModule();
+        var dlIdx = -1;
+        var dlItem = null;
+        for (var lri = 0; lri < state.mistakes.listenings.length; lri++) {
+          if (state.mistakes.listenings[lri].id === dlId) {
+            dlIdx = lri;
+            dlItem = state.mistakes.listenings[lri];
+            break;
+          }
+        }
+        if (dlItem) {
+          state.mistakes.listenings.splice(dlIdx, 1);
+          if (mistakeUi.lsRepracticeOpenId === dlId) mistakeUi.lsRepracticeOpenId = null;
+          saveAppState();
+          renderMistakeModule();
+          showToast("已攻克并移出听力错题", {
+            label: "撤销",
+            durationMs: 3000,
+            onUndo: function () {
+              state.mistakes.listenings.splice(Math.min(dlIdx, state.mistakes.listenings.length), 0, dlItem);
+              saveAppState();
+              renderMistakeModule();
+              showToast("已撤销移出");
+            }
+          });
+        }
         return;
       }
 
@@ -4366,6 +5057,81 @@
       }
     });
 
+      // 同步码恢复按钮下方补充：翻译 25 分钟考场计时、听力挖空听写、词包导入与错题 Markdown 导出
+    document.getElementById("btnTrTimerToggle").addEventListener("click", function () {
+      TrTimer.toggle();
+    });
+    document.getElementById("btnTrTimerReset").addEventListener("click", function () {
+      TrTimer.reset();
+    });
+    document.getElementById("btnDismissTrTimerAlert").addEventListener("click", function () {
+      document.getElementById("trTimerAlertBanner").classList.add("hidden");
+    });
+
+    document.getElementById("btnToggleLsCloze").addEventListener("click", function () {
+      lsClozeState.enabled = !lsClozeState.enabled;
+      renderListenModule();
+      showToast(lsClozeState.enabled ? "已开启核心词挖空听写（按 Enter 或点核对拼写）" : "已切回完整双语原文");
+    });
+    document.getElementById("btnCheckLsCloze").addEventListener("click", function () {
+      checkAllClozeInputs();
+    });
+    document.getElementById("lsTranscriptList").addEventListener("keydown", function (e) {
+      if (e.key === "Enter" && e.target && e.target.classList.contains("cloze-input")) {
+        e.preventDefault();
+        gradeClozeInput(e.target);
+        var allInputs = Array.prototype.slice.call(
+          document.querySelectorAll("#lsTranscriptList .cloze-input")
+        );
+        var pos = allInputs.indexOf(e.target);
+        if (pos >= 0 && pos < allInputs.length - 1) {
+          allInputs[pos + 1].focus();
+        } else {
+          checkAllClozeInputs();
+        }
+      }
+    });
+
+    function bindPackImportPair(inputId, tplBtnId) {
+      var inp = document.getElementById(inputId);
+      var btn = document.getElementById(tplBtnId);
+      if (inp) {
+        inp.addEventListener("change", function (e) {
+          var f = e.target.files && e.target.files[0];
+          if (f) handleImportCustomPackFile(f);
+          e.target.value = "";
+        });
+      }
+      if (btn) {
+        btn.addEventListener("click", downloadPackTemplateJson);
+      }
+    }
+    bindPackImportPair("inputImportPackVocab", "btnDownloadPackTemplateVocab");
+    bindPackImportPair("inputImportPackSettings", "btnDownloadPackTemplateSettings");
+
+    document.getElementById("btnCopyErrataMd").addEventListener("click", function () {
+      var md = buildErrataMarkdown();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(md).then(
+          function () {
+            showToast("已复制错题本 Markdown 至剪贴板");
+          },
+          function () {
+            showToast("剪贴板权限受限，请改用「导出 .md 文件」");
+          }
+        );
+      } else {
+        showToast("当前环境不支持一键剪贴板，请使用「导出 .md 文件」");
+      }
+    });
+
+    document.getElementById("btnExportErrataMd").addEventListener("click", function () {
+      var md = buildErrataMarkdown();
+      var fname = "cet-errata-" + getTodayKey() + ".md";
+      downloadTextFile(fname, md, "text/markdown;charset=utf-8");
+      showToast("已导出错题本 " + fname);
+    });
+
     // 电脑端键盘优先快捷键
     document.addEventListener("keydown", function (e) {
       if (e.key === "Escape") {
@@ -4435,6 +5201,9 @@
     }
     TTSHelper.init();
     if (window.CET_DICT) {
+      if (window.CET_DICT.registerCustomWords && Array.isArray(state.customBookWords)) {
+        window.CET_DICT.registerCustomWords(state.customBookWords);
+      }
       window.CET_DICT.initLookupUI({
         onAddVocab: addWordToVocab,
         onSpeak: function (w) {
@@ -4448,6 +5217,7 @@
 
     bindNativeAudioEvents();
     bindEvents();
+    TrTimer.render();
     syncLevelButtons();
     renderTranslateModule();
     renderListenModule();

@@ -2511,6 +2511,210 @@ ins.redpen-ins {
     font-size: 12px;
     margin-top: 1px;
   }
+}
+
+/* ---------- 翻译 25 分钟考场计时器 ---------- */
+.timer-controls-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.timer-toggle-btn {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+}
+
+.timer-toggle-btn.timer-running {
+  color: var(--pine);
+  font-weight: 600;
+}
+
+.timer-toggle-btn.timer-urgent {
+  color: var(--rust);
+  font-weight: 600;
+}
+
+.timer-alert-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  margin-bottom: 10px;
+  border: 1px solid var(--rust);
+  background: var(--rust-wash);
+  font-size: 12.5px;
+  color: var(--rust);
+}
+
+/* ---------- 听力 STAGE 02 核心词挖空听写 (Cloze Mode) ---------- */
+.cloze-header-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.cloze-toolbar {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cloze-slot {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  vertical-align: baseline;
+  margin: 0 2px;
+}
+
+.cloze-input {
+  appearance: none;
+  background: rgba(238, 245, 250, 0.62);
+  border: none;
+  border-bottom: 1.5px solid var(--ink);
+  border-radius: 0;
+  padding: 0 4px 1px;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--ink);
+  outline: none;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.cloze-input:focus {
+  background: rgba(255, 255, 255, 0.85);
+  border-bottom-color: var(--pine);
+}
+
+.cloze-input.cloze-ok {
+  border-bottom-color: var(--pine);
+  color: var(--pine);
+  background: var(--pine-wash);
+}
+
+.cloze-input.cloze-bad {
+  border-bottom-color: var(--rust);
+  color: var(--rust);
+  background: var(--rust-wash);
+}
+
+.cloze-ans-hint {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--rust);
+  font-weight: 600;
+}
+
+/* ---------- 自定义词包/题包快捷导入条与设置子区 ---------- */
+.pack-import-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--rule);
+  box-shadow: 0 1px 0 var(--ice-bevel);
+}
+
+.pack-import-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.modal-sub-block {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--rule);
+  box-shadow: inset 0 1px 0 var(--ice-bevel);
+}
+
+/* ---------- 错题本顶部导出与二次重练闭环 ---------- */
+.errata-header-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.errata-export-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.errata-repractice-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.errata-reopt-btn {
+  text-align: left;
+  background: var(--bg-frost);
+  border: 1px solid var(--rule-mid);
+  padding: 8px 10px;
+  font-family: var(--font-serif);
+  font-size: 13.5px;
+  color: var(--ink);
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.errata-reopt-btn:hover {
+  border-color: var(--ink);
+  background: rgba(246, 250, 254, 0.8);
+}
+
+.errata-reopt-btn.is-right {
+  border-color: var(--pine);
+  background: var(--pine-wash);
+  color: var(--pine);
+}
+
+.errata-reopt-btn.is-wrong {
+  border-color: var(--rust);
+  background: var(--rust-wash);
+  color: var(--rust);
+}
+
+.toast-undo-btn {
+  margin-left: 12px;
+  background: transparent;
+  border: 1px solid rgba(235, 241, 246, 0.65);
+  color: var(--ink-light);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 2px 8px;
+  cursor: pointer;
+}
+
+.toast-undo-btn:hover {
+  background: rgba(235, 241, 246, 0.16);
+}
+
+@media (max-width: 767px) {
+  .errata-repractice-options {
+    grid-template-columns: 1fr;
+  }
+
+  .pack-import-strip {
+    align-items: flex-start;
+    flex-direction: column;
+  }
 
   .paper-toast {
     bottom: calc(var(--mob-nav-h) + 14px + env(safe-area-inset-bottom));
