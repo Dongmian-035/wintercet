@@ -35,7 +35,7 @@
       <nav class="top-nav" id="desktopNav" aria-label="主模块导航">
         <button type="button" class="nav-tab active" data-tab="translate">01 / 翻译</button>
         <button type="button" class="nav-tab" data-tab="listen">02 / 听力</button>
-        <button type="button" class="nav-tab" data-tab="vocab">03 / 生词</button>
+        <button type="button" class="nav-tab" data-tab="vocab">03 / 词库</button>
         <button type="button" class="nav-tab" data-tab="mistake">04 / 错题</button>
         <button type="button" class="nav-tab" data-tab="checkin">05 / 打卡</button>
       </nav>
@@ -210,9 +210,32 @@
           <div class="sidebar-block">
             <div class="eyebrow-row">
               <span class="eyebrow">AUDIO ARCHIVE // 听力题库</span>
-              <span class="eyebrow-meta" id="lsProgressSummary">0 / 2 已练</span>
+              <span class="eyebrow-meta" id="lsProgressSummary">0 / 5 已练</span>
             </div>
             <div class="question-index-list" id="lsSetList"></div>
+          </div>
+
+          <div class="sidebar-block">
+            <div class="eyebrow-row">
+              <span class="eyebrow">AI GENERATOR // 实时命题</span>
+            </div>
+            <button type="button" class="ghost-btn full-w" id="btnToggleAiGenLs">AI 生成新听力</button>
+
+            <div class="inline-drawer hidden" id="aiGenLsPanel">
+              <label class="field-label" for="aiLsTypeSelect">四级听力题型</label>
+              <select id="aiLsTypeSelect" class="paper-select">
+                <option value="News Report">短篇新闻 (News Report)</option>
+                <option value="Long Conversation">长对话 (Long Conversation · 男女双音色)</option>
+                <option value="Passage">篇章理解 (Passage)</option>
+              </select>
+              <label class="field-label" for="aiLsTopicInput">场景或主题（选填）</label>
+              <input type="text" id="aiLsTopicInput" class="paper-input" placeholder="如：校园选课、人工智能、绿色出行..." />
+              <div class="panel-btn-row">
+                <button type="button" class="ink-btn small" id="btnRunAiGenLs">立即生成套题</button>
+                <button type="button" class="text-btn" id="btnCancelAiGenLs">取消</button>
+              </div>
+              <div class="status-line" id="aiLsGenStatus"></div>
+            </div>
           </div>
 
           <div class="sidebar-block">
@@ -224,7 +247,7 @@
               <button type="button" class="ghost-btn" id="btnLsModeExam">模考模式</button>
             </div>
             <p class="sidebar-note" id="lsModeDesc">
-              日常练习：允许暂停、倍速、回退 3 秒、单句循环及拖动游标刻度。电脑端支持 Space 播停 / Left 后退 / R 重播本句。
+              日常练习：支持 0.8x / 1.0x / 1.2x 倍速、暂停、回退 3 秒、单句循环及交卷后点击任意原句单独复读。
             </p>
           </div>
         </aside>
@@ -241,7 +264,10 @@
 
           <div class="sheet-header-row listen-title-row">
             <h1 class="passage-title" id="lsCurrentTitle">加载中...</h1>
-            <span class="engine-indicator" id="lsEngineBadge">ENGINE: WEB SPEECH TTS</span>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <button type="button" class="text-btn hidden" id="btnDeleteCustomLs">删除此 AI 套题</button>
+              <span class="engine-indicator" id="lsEngineBadge">ENGINE: WEB SPEECH TTS</span>
+            </div>
           </div>
 
           <!-- 核心视觉签名 3：游标卡尺精密刻度播控台（手机端吸顶） -->
@@ -255,9 +281,9 @@
                 <button type="button" class="ghost-btn small" id="btnLsLoopSent">单句循环: OFF</button>
               </div>
               <div class="player-speed-btns" id="lsSpeedGroup">
-                <button type="button" class="speed-btn" data-rate="0.75">0.75x</button>
+                <button type="button" class="speed-btn" data-rate="0.8">0.8x</button>
                 <button type="button" class="speed-btn active" data-rate="1.0">1.0x</button>
-                <button type="button" class="speed-btn" data-rate="1.25">1.25x</button>
+                <button type="button" class="speed-btn" data-rate="1.2">1.2x</button>
               </div>
             </div>
 
@@ -297,23 +323,55 @@
       </div>
     </section>
 
-    <!-- ==================== 03 / 生词本（间隔重复） ==================== -->
-    <section class="module-pane" id="pane-vocab" aria-label="生词记忆">
+    <!-- ==================== 03 / 多词书词库与 AI 生词本 ==================== -->
+    <section class="module-pane" id="pane-vocab" aria-label="四级词库与生词本">
       <div class="single-sheet-header">
         <div class="datum-number-wrap">
-          <span class="serif-breaker" id="vocabCountSerif">00</span>
-          <span class="datum-tag">LEXICON // 间隔重复生词账本</span>
+          <span class="serif-breaker" id="vocabCountSerif">52</span>
+          <span class="datum-tag">LEXICON // 四级分类词库与 AI 语境生词账本</span>
         </div>
-        <div class="subview-tabs">
-          <button type="button" class="ghost-btn active" id="btnVocabListView">列表自测模式</button>
-          <button type="button" class="ghost-btn" id="btnVocabCardView">闪卡复习 (SM-2)</button>
+        <div class="vocab-top-controls">
+          <div class="accent-switch" id="vocabAccentSwitch" role="group" aria-label="英美发音切换">
+            <button type="button" class="accent-btn active" data-accent="en-US">美音 en-US</button>
+            <span class="ctrl-sep">|</span>
+            <button type="button" class="accent-btn" data-accent="en-GB">英音 en-GB</button>
+          </div>
+          <div class="subview-tabs">
+            <button type="button" class="ghost-btn active" id="btnVocabListView">词书列表精学</button>
+            <button type="button" class="ghost-btn" id="btnVocabCardView">闪卡复习 (SM-2)</button>
+          </div>
         </div>
       </div>
+
+      <!-- 四大词书分类切换横栏 -->
+      <div class="vocab-books-bar" id="vocabBookTabs" role="tablist" aria-label="词书分类">
+        <button type="button" class="book-tab-btn active" data-book="cet4_core">
+          <span class="book-tab-code">BOOK 01</span>
+          <span class="book-tab-name">四级核心高频词</span>
+          <span class="book-tab-cnt" id="bookCnt-cet4_core">52</span>
+        </button>
+        <button type="button" class="book-tab-btn" data-book="reading_synonym">
+          <span class="book-tab-code">BOOK 02</span>
+          <span class="book-tab-name">阅读同义替换词</span>
+          <span class="book-tab-cnt" id="bookCnt-reading_synonym">52</span>
+        </button>
+        <button type="button" class="book-tab-btn" data-book="listening_scene">
+          <span class="book-tab-code">BOOK 03</span>
+          <span class="book-tab-name">听力场景高频词</span>
+          <span class="book-tab-cnt" id="bookCnt-listening_scene">52</span>
+        </button>
+        <button type="button" class="book-tab-btn" data-book="user_notebook">
+          <span class="book-tab-code">BOOK 04</span>
+          <span class="book-tab-name">我的生词本 (AI)</span>
+          <span class="book-tab-cnt" id="bookCnt-user_notebook">0</span>
+        </button>
+      </div>
+      <div class="vocab-book-meta-strip" id="vocabBookMetaStrip"></div>
 
       <!-- 每日背词游标卡尺精密刻度条 -->
       <div class="vocab-caliper-strip">
         <div class="eyebrow-row">
-          <span class="eyebrow">DAILY CALIBRATION // 今日复习微目标刻度（满 10 词自动达成打卡条件）</span>
+          <span class="eyebrow">DAILY CALIBRATION // 今日复习微目标刻度（标记状态或闪卡满 10 词自动达成打卡条件）</span>
           <span class="eyebrow-meta" id="vocabDailyReadout">今日已复习 0 / 10 词 · 待复习 0 词</span>
         </div>
         <div class="vernier-caliper readonly">
@@ -330,13 +388,14 @@
       <div id="vocabListSection">
         <div class="toolbar-strip">
           <div class="toolbar-left">
+            <button type="button" class="ghost-btn small" id="btnFilterWeakWords">仅看模糊与需复习词: OFF</button>
             <button type="button" class="ghost-btn small" id="btnMaskEn">遮蔽英文: OFF</button>
             <button type="button" class="ghost-btn small" id="btnMaskZh">遮蔽中文: OFF</button>
           </div>
           <div class="toolbar-right">
-            <input type="text" id="manualWordEn" class="paper-input inline-input" placeholder="英文单词/词组" />
-            <input type="text" id="manualWordZh" class="paper-input inline-input" placeholder="中文释义" />
-            <button type="button" class="ink-btn small" id="btnAddManualWord">+ 手动录入</button>
+            <input type="text" id="manualWordEn" class="paper-input inline-input" placeholder="输入生词 (支持 AI 自动补全)" />
+            <input type="text" id="manualWordZh" class="paper-input inline-input" placeholder="释义 (选填，留空由 AI 生成)" />
+            <button type="button" class="ink-btn small" id="btnAddManualWord">+ 加入生词本</button>
           </div>
         </div>
         <div class="ledger-table-wrap">
@@ -452,7 +511,7 @@
     </button>
     <button type="button" class="mob-tab" data-tab="vocab">
       <span class="mob-idx">03</span>
-      <span class="mob-name">生词</span>
+      <span class="mob-name">词库</span>
     </button>
     <button type="button" class="mob-tab" data-tab="mistake">
       <span class="mob-idx">04</span>
@@ -476,7 +535,7 @@
     <div class="dict-stem-note" id="popStemNote"></div>
     <div class="dict-meanings" id="popMeanings"></div>
     <div class="dict-foot">
-      <button type="button" class="ink-btn small" id="popAddVocabBtn">+ 收录生词</button>
+      <button type="button" class="ink-btn small" id="popAddVocabBtn">+ 加入生词本</button>
       <button type="button" class="text-btn" id="popCloseBtn">关闭</button>
     </div>
   </div>
@@ -497,7 +556,7 @@
     <div class="dict-stem-note" id="drwStemNote"></div>
     <div class="dict-meanings" id="drwMeanings"></div>
     <div class="dict-foot">
-      <button type="button" class="ink-btn small full-w" id="drwAddVocabBtn">+ 收录生词本</button>
+      <button type="button" class="ink-btn small full-w" id="drwAddVocabBtn">+ 加入生词本 (支持 AI 补全)</button>
     </div>
   </div>
 

@@ -32,16 +32,22 @@
     );
   }
 
-  /* ---------- 初始默认生词（首次打开开箱可测闪卡与遮蔽列表） ---------- */
+  /* ---------- 初始默认生词（我的生词本开箱示例，含双音标、语境释义与助记） ---------- */
   function createInitialVocab() {
     var now = Date.now();
     return [
       {
         id: "v-init-1",
         en: "resilience",
+        uk: "/rɪˈzɪliəns/",
+        us: "/rɪˈzɪliəns/",
         phonetic: "/rɪˈzɪliəns/",
-        zh: "n. 韧性，恢复力，适应力",
+        pos: "n.",
+        zh: "韧性，恢复力，适应力",
+        contextMeaning: "语境释义：在竹文化译文中指寒冬中“坚韧不屈”的品格。",
+        mnemonic: "助记：re(回) + sili(跳，同弹跳) + ence -> 压弯后能弹回来的力量 -> 韧性",
         example: "Bamboo is admired as a symbol of modesty and resilience.",
+        exampleZh: "竹子被赞誉为谦逊与坚韧的象征。",
         addedAt: now,
         repetitions: 0,
         efactor: 2.5,
@@ -51,9 +57,15 @@
       {
         id: "v-init-2",
         en: "sustainable",
+        uk: "/səˈsteɪnəbl/",
+        us: "/səˈsteɪnəbl/",
         phonetic: "/səˈsteɪnəbl/",
-        zh: "adj. 可持续的，能维持的",
-        example: "Early airflow planning proves far more sustainable.",
+        pos: "adj.",
+        zh: "可持续的，能维持的",
+        contextMeaning: "语境释义：指环保低耗、不透支生态资源的长期发展方式。",
+        mnemonic: "助记：sus(在下面) + tain(握住/支撑) + able -> 底下一直撑得住 -> 可持续的",
+        example: "Green architecture seeks a sustainable balance between comfort and low energy use.",
+        exampleZh: "绿色建筑追求居住舒适度与低能耗之间的可持续平衡。",
         addedAt: now,
         repetitions: 0,
         efactor: 2.5,
@@ -63,9 +75,15 @@
       {
         id: "v-init-3",
         en: "ingenuity",
-        phonetic: "/ˌɪndʒəˈnjuːəti/",
-        zh: "n. 独创性，巧思，心灵手巧",
+        uk: "/ˌɪndʒəˈnjuːəti/",
+        us: "/ˌɪndʒəˈnuːəti/",
+        phonetic: "/ˌɪndʒəˈnuːəti/",
+        pos: "n.",
+        zh: "独创性，巧思，心灵手巧",
+        contextMeaning: "语境释义：指造园工匠在有限空间叠山理水的“独特巧思”。",
+        mnemonic: "助记：与 genius(天才) 同源 -> 天才般的精巧构思 -> 巧思，独创性",
         example: "Suzhou gardens showcase the distinctive ingenuity of Eastern aesthetics.",
+        exampleZh: "苏州园林展示了东方审美的独特巧思。",
         addedAt: now,
         repetitions: 0,
         efactor: 2.5,
@@ -75,9 +93,15 @@
       {
         id: "v-init-4",
         en: "biodiversity",
-        phonetic: "/ˌbaɪəʊdaɪˈvɜːsəti/",
-        zh: "n. 生物多样性",
-        example: "Wetlands shrank and regional biodiversity faced severe threats.",
+        uk: "/ˌbaɪəʊdaɪˈvɜːsəti/",
+        us: "/ˌbaɪoʊdaɪˈvɜːrsəti/",
+        phonetic: "/ˌbaɪoʊdaɪˈvɜːrsəti/",
+        pos: "n.",
+        zh: "生物多样性",
+        contextMeaning: "语境释义：指高原湿地或近海生态系统中丰富的动植物种类。",
+        mnemonic: "助记：bio(生命/生物) + diversity(多样性) -> 生物多样性",
+        example: "Restoring plateau wetlands is vital for protecting regional biodiversity.",
+        exampleZh: "修复高原湿地对保护区域生物多样性至关重要。",
         addedAt: now,
         repetitions: 0,
         efactor: 2.5,
@@ -94,12 +118,16 @@
       selectedTrId: "cet4-tr-01",
       selectedLsId: "cet4-ls-01",
       lsMode: "practice", // 'practice' | 'exam'
+      ttsAccent: "en-US", // 'en-US' | 'en-GB'
+      selectedVocabBook: "cet4_core", // 'cet4_core' | 'reading_synonym' | 'listening_scene' | 'user_notebook'
+      vocabStatusMap: {}, // { [wordLower]: 'known' | 'fuzzy' | 'review' }
       apiConfig: {
         baseUrl: "https://open.bigmodel.cn/api/paas/v4",
         apiKey: "",
         model: "glm-4.7-flash"
       },
       customTranslations: [],
+      customListenings: [],
       liveDrafts: {},
       trRecords: {},
       lsRecords: {},
@@ -136,8 +164,15 @@
         selectedTrId: parsed.selectedTrId || "cet4-tr-01",
         selectedLsId: parsed.selectedLsId || "cet4-ls-01",
         lsMode: parsed.lsMode === "exam" ? "exam" : "practice",
+        ttsAccent: parsed.ttsAccent === "en-GB" ? "en-GB" : "en-US",
+        selectedVocabBook: parsed.selectedVocabBook || "cet4_core",
+        vocabStatusMap:
+          parsed.vocabStatusMap && typeof parsed.vocabStatusMap === "object"
+            ? parsed.vocabStatusMap
+            : {},
         apiConfig: loadedApi,
         customTranslations: Array.isArray(parsed.customTranslations) ? parsed.customTranslations : [],
+        customListenings: Array.isArray(parsed.customListenings) ? parsed.customListenings : [],
         liveDrafts: parsed.liveDrafts || {},
         trRecords: parsed.trRecords || {},
         lsRecords: parsed.lsRecords || {},
@@ -196,26 +231,142 @@
   var esc = window.CET_DICT.escapeHtml;
   var wrapWords = window.CET_DICT.wrapEnglishWords;
 
-  /* ---------- 英语朗读辅助 (供查词与生词闪卡共用) ---------- */
-  function speakEnglishText(text, rate) {
-    if (!text || !("speechSynthesis" in window)) return;
-    try {
-      // 若听力未在播放，可直接播报单词
-      if (!ListenEngine.isPlaying) {
-        window.speechSynthesis.cancel();
+  /* ---------- 原生语音朗读工具 (TTSHelper：支持美音/英音切换 + 长对话男女音色智能分配) ---------- */
+  var SPEAKER_SVG =
+    '<svg class="speaker-svg" viewBox="0 0 16 16" aria-hidden="true">' +
+    '<path d="M2 6h3l4-3v10L5 10H2z"></path>' +
+    '<path d="M11.3 5.3a4.2 4.2 0 0 1 0 5.4"></path>' +
+    '<path d="M13.3 3.5a6.8 6.8 0 0 1 0 9"></path>' +
+    "</svg>";
+
+  var TTSHelper = {
+    voices: [],
+
+    init: function () {
+      var self = this;
+      if (!("speechSynthesis" in window)) return;
+      function loadVoices() {
+        try {
+          self.voices = window.speechSynthesis.getVoices() || [];
+        } catch (e) {}
       }
-      var utter = new SpeechSynthesisUtterance(String(text));
-      utter.lang = "en-US";
-      utter.rate = rate || 0.96;
-      var voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
-      for (var i = 0; i < voices.length; i++) {
-        if (/^en(-|_)/i.test(voices[i].lang)) {
-          utter.voice = voices[i];
-          break;
+      loadVoices();
+      if (typeof window.speechSynthesis.onvoiceschanged !== "undefined") {
+        window.speechSynthesis.onvoiceschanged = loadVoices;
+      }
+    },
+
+    getVoicesList: function () {
+      if (!("speechSynthesis" in window)) return [];
+      if (!this.voices || !this.voices.length) {
+        try {
+          this.voices = window.speechSynthesis.getVoices() || [];
+        } catch (e) {}
+      }
+      return this.voices || [];
+    },
+
+    // 根据口音 (en-US / en-GB) 与说话人性别 ('female' | 'male' | '') 选择最佳语音与音高
+    resolveVoiceAndPitch: function (accent, gender) {
+      var targetLang = accent === "en-GB" ? "en-GB" : "en-US";
+      var all = this.getVoicesList();
+      var enVoices = [];
+      var accentVoices = [];
+
+      for (var i = 0; i < all.length; i++) {
+        var v = all[i];
+        var lang = String(v.lang || "");
+        if (/^en(-|_|$)/i.test(lang)) {
+          enVoices.push(v);
+          if (lang.toLowerCase().replace("_", "-").indexOf(targetLang.toLowerCase()) === 0) {
+            accentVoices.push(v);
+          }
         }
       }
-      window.speechSynthesis.speak(utter);
-    } catch (e) {}
+
+      var pool = accentVoices.length ? accentVoices : enVoices;
+      var femaleRe = /female|zira|aria|jenny|samantha|victoria|karen|moira|hazel|susan|libby|sonia|michelle|ava|emma/i;
+      var maleRe = /\bmale\b|david|mark|guy|daniel|alex|fred|george|ryan|james|oliver|christopher|eric|steffan/i;
+
+      var chosen = pool[0] || null;
+      var pitch = 1.0;
+
+      if (gender === "female") {
+        var fHit = null;
+        for (var f = 0; f < pool.length; f++) {
+          if (femaleRe.test(pool[f].name)) {
+            fHit = pool[f];
+            break;
+          }
+        }
+        if (!fHit) {
+          for (var f2 = 0; f2 < enVoices.length; f2++) {
+            if (femaleRe.test(enVoices[f2].name)) {
+              fHit = enVoices[f2];
+              break;
+            }
+          }
+        }
+        chosen = fHit || pool[0] || null;
+        pitch = fHit ? 1.04 : 1.15;
+      } else if (gender === "male") {
+        var mHit = null;
+        for (var m = 0; m < pool.length; m++) {
+          if (maleRe.test(pool[m].name) && !/female/i.test(pool[m].name)) {
+            mHit = pool[m];
+            break;
+          }
+        }
+        if (!mHit) {
+          for (var m2 = 0; m2 < enVoices.length; m2++) {
+            if (maleRe.test(enVoices[m2].name) && !/female/i.test(enVoices[m2].name)) {
+              mHit = enVoices[m2];
+              break;
+            }
+          }
+        }
+        // 若未按名称匹配到男声且池中有 >= 2 个声音，取第二个以与女声区分
+        if (!mHit && pool.length >= 2) {
+          mHit = pool[1];
+        }
+        chosen = mHit || pool[0] || null;
+        pitch = mHit ? 0.94 : 0.84;
+      }
+
+      return {
+        voice: chosen,
+        lang: chosen && chosen.lang ? chosen.lang : targetLang,
+        pitch: pitch
+      };
+    },
+
+    speak: function (text, opts) {
+      if (!text || !("speechSynthesis" in window)) return;
+      opts = opts || {};
+      try {
+        if (ListenEngine.isPlaying && !opts.fromListening) {
+          ListenEngine.pause();
+        }
+        window.speechSynthesis.cancel();
+        var accent = opts.accent || state.ttsAccent || "en-US";
+        var picked = this.resolveVoiceAndPitch(accent, opts.gender || "");
+        var utter = new SpeechSynthesisUtterance(String(text));
+        utter.lang = picked.lang;
+        if (picked.voice) utter.voice = picked.voice;
+        utter.rate = opts.rate || 0.96;
+        utter.pitch = opts.pitch || picked.pitch || 1.0;
+        if (typeof opts.onend === "function") utter.onend = opts.onend;
+        if (typeof opts.onerror === "function") utter.onerror = opts.onerror;
+        window.speechSynthesis.speak(utter);
+      } catch (e) {}
+    }
+  };
+
+  function speakEnglishText(text, rate) {
+    TTSHelper.speak(text, {
+      accent: state.ttsAccent,
+      rate: rate || 0.96
+    });
   }
 
   /* ==========================================================================
@@ -1265,10 +1416,14 @@
   }
 
   /* ==========================================================================
-     模块 02 // 听力精练（双引擎播控 + 游标卡尺标尺 + 两段式交卷复盘）
+     模块 02 // 双模听力训练模块（HTML5 Audio 优先 + 男女角色多音色 TTS + AI 实时出题）
      ========================================================================== */
+  function getAllListenings() {
+    return window.CET_DATA.listenings.concat(state.customListenings || []);
+  }
+
   function getListeningsForLevel(lvl) {
-    var all = window.CET_DATA.listenings;
+    var all = getAllListenings();
     var out = [];
     for (var i = 0; i < all.length; i++) {
       if (all[i].level === lvl) out.push(all[i]);
@@ -1277,7 +1432,7 @@
   }
 
   function findListeningById(id, lvl) {
-    var list = lvl ? getListeningsForLevel(lvl) : window.CET_DATA.listenings;
+    var list = lvl ? getListeningsForLevel(lvl) : getAllListenings();
     for (var i = 0; i < list.length; i++) {
       if (list[i].id === id) return list[i];
     }
@@ -1291,12 +1446,31 @@
     return String(m).padStart(2, "0") + ":" + String(r).padStart(2, "0");
   }
 
-  /* 双引擎播控器：有 audioUrl 走 <audio>，为空自动降级为 speechSynthesis 逐句英语朗读 */
+  function detectSentenceRole(sent) {
+    if (!sent) return "";
+    var sp = String(sent.speaker || "").toLowerCase();
+    if (sp === "female" || sp === "woman") return "female";
+    if (sp === "male" || sp === "man") return "male";
+    var en = String(sent.en || "").trim();
+    if (/^(woman|female|w)\s*[:：]/i.test(en)) return "female";
+    if (/^(man|male|m)\s*[:：]/i.test(en)) return "male";
+    return "";
+  }
+
+  function stripSpeakerPrefix(enText) {
+    return String(enText || "")
+      .replace(/^(woman|man|female|male|speaker\s*[a-z0-9]+|w|m)\s*[:：]\s*/i, "")
+      .trim();
+  }
+
+  /* 双模播控引擎：优先真实 audioUrl，无音频或音频缺失时自动使用多音色 Web Speech TTS */
   var ListenEngine = {
     currentSet: null,
     isPlaying: false,
     rate: 1.0,
     loopSentence: false,
+    singleShot: false, // 单句点击复读模式（播完当前单句自动停下）
+    audioFallbackToTts: false,
     sentIndex: 0,
     virtualTime: 0,
     totalDuration: 45,
@@ -1308,27 +1482,43 @@
       this.currentSet = setObj;
       this.sentIndex = 0;
       this.virtualTime = 0;
+      this.singleShot = false;
+      this.audioFallbackToTts = false;
       var ts = setObj && setObj.transcript ? setObj.transcript : [];
       this.totalDuration = ts.length ? ts[ts.length - 1].end : 45;
 
       var audioEl = document.getElementById("lsNativeAudio");
       var badge = document.getElementById("lsEngineBadge");
-      if (setObj && setObj.audioUrl) {
-        audioEl.src = setObj.audioUrl;
+      if (setObj && setObj.audioUrl && String(setObj.audioUrl).trim()) {
+        audioEl.src = String(setObj.audioUrl).trim();
         audioEl.playbackRate = this.rate;
         if (badge) badge.textContent = "ENGINE: HTML5 AUDIO";
       } else {
         audioEl.removeAttribute("src");
-        if (badge) badge.textContent = "ENGINE: WEB SPEECH TTS";
+        var isConv =
+          setObj &&
+          (/conversation/i.test(setObj.type || "") ||
+            /conversation/i.test(setObj.category || ""));
+        if (badge) {
+          badge.textContent = isConv
+            ? "ENGINE: DUAL-VOICE TTS (M/F)"
+            : "ENGINE: WEB SPEECH TTS";
+        }
       }
       this.updateCaliperUI();
     },
 
     useNativeAudio: function () {
-      return Boolean(this.currentSet && this.currentSet.audioUrl);
+      return Boolean(
+        this.currentSet &&
+          this.currentSet.audioUrl &&
+          String(this.currentSet.audioUrl).trim() &&
+          !this.audioFallbackToTts
+      );
     },
 
     play: function () {
+      var self = this;
       if (!this.currentSet) return;
       this.isPlaying = true;
       this.syncButtons();
@@ -1339,7 +1529,12 @@
         var p = audioEl.play();
         if (p && typeof p.catch === "function") {
           p.catch(function () {
-            showToast("音频加载失败，请检查音频地址");
+            // 若配置的本地 ./audio/xxx.mp3 未找到，无缝自动降级到语音合成引擎
+            self.audioFallbackToTts = true;
+            var badge = document.getElementById("lsEngineBadge");
+            if (badge) badge.textContent = "ENGINE: TTS AUTO-FALLBACK";
+            showToast("未检测到本地音频文件，已自动切换为原生语音朗读");
+            self.speakCurrentSentence();
           });
         }
       } else {
@@ -1349,6 +1544,7 @@
 
     pause: function () {
       this.isPlaying = false;
+      this.singleShot = false;
       this.ttsSessionId++;
       if (this.ttsTicker) {
         window.clearInterval(this.ttsTicker);
@@ -1378,6 +1574,7 @@
     },
 
     togglePlay: function () {
+      this.singleShot = false;
       if (this.isPlaying) {
         this.pause();
       } else {
@@ -1412,6 +1609,7 @@
 
     rewind3s: function () {
       if (state.lsMode === "exam" || !this.currentSet) return;
+      this.singleShot = false;
       if (this.useNativeAudio()) {
         var audioEl = document.getElementById("lsNativeAudio");
         audioEl.currentTime = Math.max(0, audioEl.currentTime - 3);
@@ -1434,7 +1632,21 @@
 
     replayCurrentSentence: function () {
       if (state.lsMode === "exam" || !this.currentSet) return;
+      this.singleShot = false;
       this.jumpToSentenceIndex(this.sentIndex, true);
+    },
+
+    // 单句点击精听复读：仅单独朗读所点击的那一句（若开启了单句循环则持续复读该句）
+    playSingleSentenceById: function (sentId) {
+      if (!this.currentSet) return;
+      var ts = this.currentSet.transcript;
+      for (var i = 0; i < ts.length; i++) {
+        if (ts[i].id === sentId) {
+          this.singleShot = !this.loopSentence;
+          this.jumpToSentenceIndex(i, true);
+          return;
+        }
+      }
     },
 
     jumpToSentenceById: function (sentId, autoLoopAndPlay) {
@@ -1442,6 +1654,7 @@
       var ts = this.currentSet.transcript;
       for (var i = 0; i < ts.length; i++) {
         if (ts[i].id === sentId) {
+          this.singleShot = false;
           if (autoLoopAndPlay && state.lsMode !== "exam") {
             this.toggleLoopSentence(true);
           }
@@ -1476,6 +1689,7 @@
 
     scrubToRatio: function (ratio) {
       if (state.lsMode === "exam" || !this.currentSet) return;
+      this.singleShot = false;
       var r = Math.max(0, Math.min(1, ratio));
       var targetSec = r * this.totalDuration;
       var ts = this.currentSet.transcript;
@@ -1522,9 +1736,23 @@
       }
 
       var sent = ts[this.sentIndex];
+      var role = detectSentenceRole(sent);
+      var spokenEn = stripSpeakerPrefix(sent.en);
+
       this.virtualTime = sent.start;
       this.updateCaliperUI();
       this.highlightPlayingTranscriptRow();
+
+      var badge = document.getElementById("lsEngineBadge");
+      if (badge && !this.useNativeAudio()) {
+        if (role === "female") {
+          badge.textContent = "ENGINE: TTS // FEMALE VOICE (" + state.ttsAccent + ")";
+        } else if (role === "male") {
+          badge.textContent = "ENGINE: TTS // MALE VOICE (" + state.ttsAccent + ")";
+        } else {
+          badge.textContent = "ENGINE: WEB SPEECH TTS (" + state.ttsAccent + ")";
+        }
+      }
 
       var segDur = Math.max(2, sent.end - sent.start);
       var startedAt = Date.now();
@@ -1539,6 +1767,11 @@
         }
         if (self.loopSentence) {
           self.speakCurrentSentence();
+        } else if (self.singleShot) {
+          // 单句点击精听结束：精准停在当前句尾
+          self.virtualTime = sent.end;
+          self.updateCaliperUI();
+          self.pause();
         } else if (self.sentIndex + 1 < ts.length) {
           self.sentIndex += 1;
           self.speakCurrentSentence();
@@ -1551,41 +1784,30 @@
         }
       }
 
-      // 游标卡尺指针平滑推进计时器（同时兼容无语音引擎环境的保底推进）
       var hasSpeech = "speechSynthesis" in window;
       this.ttsTicker = window.setInterval(function () {
         if (session !== self.ttsSessionId || !self.isPlaying) return;
         var elapsed = ((Date.now() - startedAt) / 1000) * self.rate;
         self.virtualTime = Math.min(sent.end - 0.05, sent.start + elapsed);
         self.updateCaliperUI();
-        // 若浏览器不支持 speechSynthesis 或超时未回调，自动兜底推进不卡死
-        if ((!hasSpeech && elapsed >= segDur) || elapsed >= segDur * 2.4 + 4) {
+        if ((!hasSpeech && elapsed >= segDur) || elapsed >= segDur * 2.5 + 4) {
           advanceNext();
         }
       }, 120);
 
       if (hasSpeech) {
-        try {
-          window.speechSynthesis.cancel();
-          var utter = new SpeechSynthesisUtterance(sent.en);
-          utter.lang = "en-US";
-          utter.rate = this.rate;
-          var voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
-          for (var v = 0; v < voices.length; v++) {
-            if (/^en(-|_)/i.test(voices[v].lang)) {
-              utter.voice = voices[v];
-              break;
-            }
-          }
-          utter.onend = advanceNext;
-          utter.onerror = function () {
-            // 某些环境 cancel 也会触发 error，仅在当前会话有效时推进
-            if (session === self.ttsSessionId && self.isPlaying && (Date.now() - startedAt) > 600) {
+        TTSHelper.speak(spokenEn, {
+          fromListening: true,
+          accent: state.ttsAccent,
+          gender: role,
+          rate: this.rate,
+          onend: advanceNext,
+          onerror: function () {
+            if (session === self.ttsSessionId && self.isPlaying && Date.now() - startedAt > 600) {
               advanceNext();
             }
-          };
-          window.speechSynthesis.speak(utter);
-        } catch (e) {}
+          }
+        });
       }
     },
 
@@ -1640,12 +1862,25 @@
         audioEl.currentTime = curSent.start;
         return;
       }
+      if (ListenEngine.singleShot && curSent && t >= curSent.end) {
+        ListenEngine.pause();
+        return;
+      }
       ListenEngine.syncSentenceFromTime(t);
       ListenEngine.updateCaliperUI();
       ListenEngine.highlightPlayingTranscriptRow();
     });
+    audioEl.addEventListener("error", function () {
+      if (ListenEngine.isPlaying && ListenEngine.currentSet && ListenEngine.currentSet.audioUrl) {
+        ListenEngine.audioFallbackToTts = true;
+        var badge = document.getElementById("lsEngineBadge");
+        if (badge) badge.textContent = "ENGINE: TTS AUTO-FALLBACK";
+        ListenEngine.speakCurrentSentence();
+      }
+    });
     audioEl.addEventListener("ended", function () {
       ListenEngine.isPlaying = false;
+      ListenEngine.singleShot = false;
       ListenEngine.syncButtons();
     });
   }
@@ -1672,7 +1907,8 @@
       var rec = state.lsRecords[s.id];
       var submitted = Boolean(rec && rec.submitted);
       if (submitted) doneCount++;
-      var status = submitted ? "已交卷 · " + rec.score + "/" + rec.total : "待作答";
+      var noLabel = s.no || String(i + 1).padStart(2, "0");
+      var status = submitted ? "已交卷 · " + rec.score + "/" + rec.total : "盲听待答";
       listHtml.push(
         '<button type="button" class="q-index-item ' +
           (s.id === current.id ? "active" : "") +
@@ -1681,7 +1917,7 @@
           '">' +
           '<span class="q-idx-left">' +
           '<span class="q-idx-no">' +
-          esc(s.no) +
+          esc(noLabel) +
           "</span>" +
           '<span class="q-idx-title">' +
           esc(s.title) +
@@ -1705,7 +1941,7 @@
     document.getElementById("btnLsModeExam").classList.toggle("active", isExam);
     document.getElementById("lsModeDesc").textContent = isExam
       ? "模考模式：已锁定进度拖动、回退 3 秒、单句循环与倍速切换，模拟真实考场单遍放音。"
-      : "日常练习：允许暂停、倍速、回退 3 秒、单句循环及拖动游标刻度。电脑端支持 Space 播停 / Left 后退 / R 重播本句。";
+      : "日常练习：支持 0.8x / 1.0x / 1.2x 倍速、暂停、回退 3 秒、单句循环及交卷后点击任意原句单独复读。";
 
     document.getElementById("btnLsRewind").disabled = isExam;
     document.getElementById("btnLsReplaySent").disabled = isExam;
@@ -1721,9 +1957,16 @@
     }
 
     // 3. 右侧标题与破格得分印章
-    document.getElementById("lsCurrentNo").textContent = "No. " + current.no;
+    var curIdx = sets.indexOf(current);
+    document.getElementById("lsCurrentNo").textContent =
+      "No. " + (current.no || String(curIdx + 1).padStart(2, "0"));
     document.getElementById("lsCurrentMeta").textContent = current.level + " // " + current.type;
     document.getElementById("lsCurrentTitle").textContent = current.title;
+
+    var delLsBtn = document.getElementById("btnDeleteCustomLs");
+    if (delLsBtn) {
+      delLsBtn.classList.toggle("hidden", !current.custom);
+    }
 
     var recCur = state.lsRecords[current.id] || {
       answers: {},
@@ -1751,7 +1994,7 @@
       scoreWrap.innerHTML = "";
     }
 
-    // 4. 渲染客观题列表（作答阶段隐藏对错与解析；交卷复盘阶段一次性标出冷松绿/铁锈红）
+    // 4. 渲染客观题列表（盲听阶段隐藏原文与解析；交卷后自动批改并解锁原文单句精听）
     var qs = current.questions;
     var answeredNum = 0;
     var qHtml = [];
@@ -1824,13 +2067,15 @@
 
         reviewBar =
           '<div class="mc-review-toolbar">' +
-          '<div class="mc-review-explain">解析：' +
-          esc(q.explanation) +
+          '<div class="mc-review-explain">中文解析：' +
+          esc(q.explanation || "") +
           "</div>" +
           '<div class="mc-review-actions">' +
-          '<button type="button" class="ghost-btn small btn-locate-evidence" data-evid="' +
-          esc(q.evidenceSentenceId) +
-          '">定位原句并循环播报</button>' +
+          (q.evidenceSentenceId
+            ? '<button type="button" class="ghost-btn small btn-locate-evidence" data-evid="' +
+              esc(q.evidenceSentenceId) +
+              '">定位原句并循环播报</button>'
+            : "") +
           (!isCorrect
             ? '<button type="button" class="ghost-btn small btn-ai-listen-err" data-qid="' +
               esc(q.id) +
@@ -1850,7 +2095,7 @@
         '<div class="mc-item">' +
           '<div class="mc-q-head">' +
           '<div class="mc-q-title">Q' +
-          q.no +
+          (q.no || qIdx + 1) +
           ". " +
           wrapWords(q.prompt) +
           "</div>" +
@@ -1868,13 +2113,13 @@
     document.getElementById("lsAnsweredCount").textContent =
       "已选 " + answeredNum + " / " + qs.length;
     document.getElementById("lsStageEyebrow").textContent = recCur.submitted
-      ? "STAGE 02 // 交卷复盘完成（可定位证据原句、点词秒查或触发 AI 析错）"
-      : "STAGE 01 // 盲听作答（交卷后解锁中英原文与证据定位）";
+      ? "STAGE 02 // 交卷复盘完成（点击下方任意一句原文可单独复读精听，双击单词可查词并 AI 加入生词本）"
+      : "STAGE 01 // 盲听作答（答题阶段默认隐藏听力原文，交卷后自动批改并解锁逐句双语精听）";
 
     document.getElementById("btnSubmitListen").classList.toggle("hidden", recCur.submitted);
     document.getElementById("btnResetListen").classList.toggle("hidden", !recCur.submitted);
 
-    // 5. 交卷后解锁完整双语原文
+    // 5. 交卷后解锁逐句双语对照原文及单句点击复读功能
     var tsZone = document.getElementById("lsTranscriptZone");
     var tsList = document.getElementById("lsTranscriptList");
     if (recCur.submitted) {
@@ -1882,20 +2127,32 @@
       var tsRows = [];
       for (var t = 0; t < current.transcript.length; t++) {
         var sent = current.transcript[t];
+        var role = detectSentenceRole(sent);
+        var roleBadge =
+          role === "female"
+            ? '<span class="ts-role-tag female">FEMALE</span>'
+            : role === "male"
+            ? '<span class="ts-role-tag male">MALE</span>'
+            : "";
+        var cleanDisplayEn = stripSpeakerPrefix(sent.en);
+
         tsRows.push(
           '<div class="ts-sentence-item" id="ts-row-' +
             esc(sent.id) +
             '" data-sid="' +
             esc(sent.id) +
-            '">' +
-            '<button type="button" class="ts-sent-play-btn" data-play-sid="' +
+            '" title="点击单独复读本句">' +
+            '<button type="button" class="ts-sent-play-btn speaker-btn" data-play-sid="' +
             esc(sent.id) +
-            '">S' +
+            '">' +
+            SPEAKER_SVG +
+            "<span>S" +
             String(t + 1).padStart(2, "0") +
-            "</button>" +
+            "</span></button>" +
             "<div>" +
             '<div class="ts-en">' +
-            wrapWords(sent.en) +
+            roleBadge +
+            wrapWords(cleanDisplayEn) +
             "</div>" +
             '<div class="ts-zh">' +
             esc(sent.zh) +
@@ -1938,7 +2195,6 @@
     rec.timestamp = nowTimeLabel();
     state.lsRecords[current.id] = rec;
 
-    // 交卷进入复盘时自动解除模考锁定以便定位原句循环精听
     if (state.lsMode === "exam") {
       state.lsMode = "practice";
     }
@@ -1947,7 +2203,231 @@
     }
     saveAppState();
     renderListenModule();
-    showToast("交卷完成 // 正确 " + right + " / " + qs.length + "，已解锁双语原文");
+    showToast("交卷完成 // 正确 " + right + " / " + qs.length + "，已解锁逐句精听原文");
+  }
+
+  /* AI 实时生成全新四级听力套题（支持短篇新闻 / 男女长对话 / 篇章理解） */
+  var OFFLINE_LISTEN_RESERVE = {
+    "News Report": {
+      type: "NEWS REPORT // 短篇新闻",
+      title: "高校图书馆推出静音舱预约与共享教材服务",
+      transcript: [
+        { speaker: "narrator", en: "A public university in eastern China has installed twelve soundproof phone booths inside its central library to accommodate online job interviews.", zh: "中国东部一所公立大学在其中心图书馆内安装了十二间静音电话舱，以满足学生线上求职面试的需求。" },
+        { speaker: "narrator", en: "Previously, graduating seniors struggled to find quiet spaces with stable wireless networks between morning lectures.", zh: "此前，应届毕业生很难在上午课程间隙找到安静且无线网络稳定的面试场所。" },
+        { speaker: "narrator", en: "Students can reserve a booth free of charge for up to ninety minutes per day using their campus ID cards.", zh: "学生可使用校园卡每天免费预约静音舱，单次最长九十分钟。" },
+        { speaker: "narrator", en: "Alongside the booths, the library launched a textbook-recycling counter where seniors donate used reference books to incoming freshmen.", zh: "除静音舱外，图书馆还设立了教材循环台，供高年级学生向大一新生捐赠旧参考书。" },
+        { speaker: "narrator", en: "Over three thousand textbooks were collected and redistributed during the first two weeks of the autumn semester.", zh: "在秋季学期的前两周内，已有三千余册教材完成回收与再分发。" }
+      ],
+      questions: [
+        { prompt: "Why did the university install soundproof booths in its central library?", options: { A: "To record music performances for art majors.", B: "To provide quiet spaces for students' online interviews.", C: "To replace traditional group seminar rooms.", D: "To store fragile historical newspapers." }, answer: "B", evidenceSentenceId: "s1", explanation: "首句明确指出安装十二间静音舱是为了满足学生线上求职面试（accommodate online job interviews）。" },
+        { prompt: "How long can a student use a soundproof booth each day?", options: { A: "Up to 30 minutes.", B: "Up to 60 minutes.", C: "Up to 90 minutes.", D: "Up to 180 minutes." }, answer: "C", evidenceSentenceId: "s3", explanation: "第 3 句指出学生凭校园卡每天最多可免费预约 90 分钟（up to ninety minutes per day）。" },
+        { prompt: "What did the textbook-recycling counter achieve in the first two weeks?", options: { A: "It sold three thousand new dictionaries.", B: "It collected and shared over 3,000 used textbooks.", C: "It raised funds to build a new cafeteria.", D: "It digitized all graduate research papers." }, answer: "B", evidenceSentenceId: "s5", explanation: "末句指出开学前两周内已回收并重新分发了超过三千册旧教材。" }
+      ]
+    },
+    "Long Conversation": {
+      type: "LONG CONVERSATION // 长对话",
+      title: "校园自行车维修工作坊与周末骑行社团",
+      transcript: [
+        { speaker: "female", en: "Woman: Excuse me, is this the student volunteer workshop that repairs campus bicycles?", zh: "女：打扰一下，请问这里是修理校园自行车的学生志愿者工作坊吗？" },
+        { speaker: "male", en: "Man: Yes, come right in. What seems to be the problem with your bike?", zh: "男：是的，请进。你的自行车出了什么问题？" },
+        { speaker: "female", en: "Woman: The front brake feels loose after yesterday's rain, and the chain makes a squeaking noise whenever I pedal uphill.", zh: "女：昨天淋雨后前刹有点松，而且每次上坡踩踏板时链条都会发出吱吱声。" },
+        { speaker: "male", en: "Man: Let me check. The brake cable just needs tightening, and a few drops of lubricant oil will fix the chain. It will take about ten minutes.", zh: "男：我来检查一下。刹车线只需调紧一点，链条滴几滴润滑油就能解决，大约需要十分钟。" },
+        { speaker: "female", en: "Woman: How much do you charge for the maintenance service?", zh: "女：这项维修保养服务怎么收费呢？" },
+        { speaker: "male", en: "Man: Labor is completely free because our club receives funding from the campus green-commute initiative; you only pay at cost if a spare part needs replacing.", zh: "男：人工完全免费，因为我们社团获得了校园绿色出行倡议的经费支持；只有需要更换零件时才按成本价付费。" }
+      ],
+      questions: [
+        { prompt: "Why did the woman bring her bicycle to the workshop?", options: { A: "Its front tire was completely flat.", B: "Its front brake was loose and the chain was noisy.", C: "Its handlebars were bent in a collision.", D: "She wanted to paint the frame dark blue." }, answer: "B", evidenceSentenceId: "s3", explanation: "第 3 句女士说明前刹松动（front brake feels loose）且上坡时链条异响。" },
+        { prompt: "How long will it take the man to fix the bicycle?", options: { A: "About ten minutes.", B: "About two hours.", C: "Until tomorrow afternoon.", D: "Three working days." }, answer: "A", evidenceSentenceId: "s4", explanation: "第 4 句男士检查后表示只需调紧刹车线并上润滑油，大约十分钟（about ten minutes）。" },
+        { prompt: "Why is labor free at the bicycle repair workshop?", options: { A: "The mechanics are earning course credits.", B: "A local bike manufacturer sponsors the shop.", C: "It is funded by the campus green-commute initiative.", D: "It only serves first-year dormitory residents." }, answer: "C", evidenceSentenceId: "s6", explanation: "末句说明社团由校园绿色出行倡议（campus green-commute initiative）资助，因此免收人工费。" }
+      ]
+    },
+    Passage: {
+      type: "PASSAGE // 篇章理解",
+      title: "手写课堂笔记与电子键盘输入的记忆差异",
+      transcript: [
+        { speaker: "narrator", en: "Walk into any university lecture hall today, and you will hear the rapid tapping of laptop keyboards as students transcribe slides word for word.", zh: "如今走进任何一间大学阶梯教室，你都会听到学生逐字敲击笔记本电脑键盘记录幻灯片的急促声响。" },
+        { speaker: "narrator", en: "While typing allows students to record far more words per minute, educational psychologists have discovered a surprising drawback in long-term comprehension.", zh: "尽管打字能让学生每分钟记录多得多的字数，教育心理学家却发现了它在长期理解上的一个意外弊端。" },
+        { speaker: "narrator", en: "Because handwriting is physically slower, students who use pen and paper cannot copy every sentence verbatim.", zh: "由于手写速度在物理上更慢，使用纸笔的学生无法一字不差地照抄每一句话。" },
+        { speaker: "narrator", en: "Instead, their brains must actively listen, summarize key concepts, and rephrase ideas in their own words on the spot.", zh: "相反，他们的大脑必须主动倾听、提炼核心概念，并当场用自己的话重新组织表达。" },
+        { speaker: "narrator", en: "In follow-up quizzes held a week later, handwriting note-takers consistently outperformed laptop typists on conceptual questions.", zh: "在一周后进行的跟踪测验中，手写记笔记的学生在概念理解题上的表现始终优于电脑打字者。" }
+      ],
+      questions: [
+        { prompt: "What disadvantage of taking notes on laptops did psychologists find?", options: { A: "Laptop batteries run out before lectures end.", B: "Verbatim typing leads to weaker conceptual comprehension.", C: "Bright screens cause severe headaches within ten minutes.", D: "Students lose typed files due to software crashes." }, answer: "B", evidenceSentenceId: "s2", explanation: "第 1-2 句及末句指出电脑逐字照录虽然字数多，但在深层概念理解与长期保持上弱于手写提炼。" },
+        { prompt: "What must handwriting students do because writing by hand is slower?", options: { A: "Borrow slides from the lecturer after class.", B: "Skip complex examples and only copy dates.", C: "Summarize and rephrase key ideas in their own words.", D: "Record the entire lecture on their smartphones." }, answer: "C", evidenceSentenceId: "s4", explanation: "第 4 句指出由于手写慢，大脑必须主动提炼并用自己的话改写要点（summarize key concepts, and rephrase ideas）。" },
+        { prompt: "What did the quizzes conducted a week later show?", options: { A: "Both groups forgot ninety percent of the lecture.", B: "Laptop users scored higher on conceptual questions.", C: "Handwriting students performed better on conceptual questions.", D: "Audio listeners outperformed all note-takers." }, answer: "C", evidenceSentenceId: "s5", explanation: "末句指出一周后的测验中，手写记笔记者在概念题上持续优于打字者（outperformed laptop typists）。" }
+      ]
+    }
+  };
+
+  function normalizeGeneratedListeningSet(rawSet, categoryKey, levelStr) {
+    var nextIdx = getListeningsForLevel(levelStr).length + 1;
+    var setId = "ai-ls-" + Date.now();
+    var typeMap = {
+      "News Report": "NEWS REPORT // AI 短篇新闻",
+      "Long Conversation": "LONG CONVERSATION // AI 长对话",
+      Passage: "PASSAGE // AI 篇章理解"
+    };
+
+    var rawTs = Array.isArray(rawSet.transcript) ? rawSet.transcript : [];
+    var normTs = [];
+    var cursorSec = 0;
+
+    for (var i = 0; i < rawTs.length; i++) {
+      var item = rawTs[i] || {};
+      var sid = "s" + (i + 1);
+      var en = String(item.en || "").trim();
+      if (!en) continue;
+      var spk = String(item.speaker || "").toLowerCase();
+      if (categoryKey === "Long Conversation") {
+        if (spk !== "female" && spk !== "male") {
+          spk = detectSentenceRole({ en: en }) || (i % 2 === 0 ? "female" : "male");
+        }
+        if (!/^(woman|man)\s*:/i.test(en)) {
+          en = (spk === "female" ? "Woman: " : "Man: ") + en;
+        }
+      } else {
+        spk = "narrator";
+      }
+      var wc = Math.max(6, countEnglishWords(en));
+      var dur = Math.max(5, Math.round(wc / 2.2));
+      normTs.push({
+        id: sid,
+        speaker: spk,
+        start: cursorSec,
+        end: cursorSec + dur,
+        en: en,
+        zh: String(item.zh || "").trim()
+      });
+      cursorSec += dur;
+    }
+
+    var rawQs = Array.isArray(rawSet.questions) ? rawSet.questions : [];
+    var normQs = [];
+    for (var q = 0; q < rawQs.length; q++) {
+      var rq = rawQs[q] || {};
+      var ans = String(rq.answer || "A").trim().toUpperCase();
+      if (["A", "B", "C", "D"].indexOf(ans) === -1) ans = "A";
+      var evid = String(rq.evidenceSentenceId || "s1").trim();
+      var hasEvid = normTs.some(function (s) {
+        return s.id === evid;
+      });
+      if (!hasEvid && normTs.length) {
+        evid = normTs[Math.min(q, normTs.length - 1)].id;
+      }
+      normQs.push({
+        id: setId + "-q" + (q + 1),
+        no: q + 1,
+        prompt: String(rq.prompt || "Question " + (q + 1)).trim(),
+        options: {
+          A: String((rq.options && rq.options.A) || "Option A"),
+          B: String((rq.options && rq.options.B) || "Option B"),
+          C: String((rq.options && rq.options.C) || "Option C"),
+          D: String((rq.options && rq.options.D) || "Option D")
+        },
+        answer: ans,
+        evidenceSentenceId: evid,
+        explanation: String(rq.explanation || "依据原文对应证据句可得出该答案。"),
+        demoAiAnalysis: rq.demoAiAnalysis || {
+          synonymMap: "正确项对证据句 " + evid.toUpperCase() + " 进行了同义转述。",
+          distractorAnalysis: rq.explanation || "其余选项属于未提及或偷换概念干扰。"
+        }
+      });
+    }
+
+    return {
+      id: setId,
+      level: levelStr,
+      no: String(nextIdx).padStart(2, "0"),
+      category: categoryKey,
+      type: typeMap[categoryKey] || "CET LISTENING // AI 命题",
+      title: String(rawSet.title || categoryKey + " 专项训练").trim(),
+      audioUrl: "",
+      transcript: normTs,
+      questions: normQs,
+      custom: true
+    };
+  }
+
+  async function handleAiGenerateListening() {
+    var categoryKey = document.getElementById("aiLsTypeSelect").value || "News Report";
+    var topicKw = document.getElementById("aiLsTopicInput").value.trim();
+    var statusEl = document.getElementById("aiLsGenStatus");
+    var btn = document.getElementById("btnRunAiGenLs");
+
+    if (!hasApiKey()) {
+      var tpl = OFFLINE_LISTEN_RESERVE[categoryKey] || OFFLINE_LISTEN_RESERVE["News Report"];
+      var offlineSet = normalizeGeneratedListeningSet(tpl, categoryKey, state.level);
+      state.customListenings.push(offlineSet);
+      state.selectedLsId = offlineSet.id;
+      saveAppState();
+      document.getElementById("aiGenLsPanel").classList.add("hidden");
+      statusEl.textContent = "";
+      ListenEngine.loadSet(offlineSet);
+      renderListenModule();
+      showToast("未配置 API Key · 已载入内置「" + offlineSet.title + "」新听力");
+      return;
+    }
+
+    btn.disabled = true;
+    statusEl.textContent = "正在按四级标准生成双语音频脚本与 3 道选择题...";
+
+    var roleRule =
+      categoryKey === "Long Conversation"
+        ? '长对话必须由一男一女交替发言 6~8 句，每句 speaker 字段严格交替填 "female" 或 "male"，en 以 "Woman: " 或 "Man: " 开头。'
+        : '共 6 句连贯英文脚本，每句 speaker 填 "narrator"。';
+
+    var sysPrompt =
+      "你是大学英语" +
+      state.level +
+      "听力命题专家。请按真题标准生成一篇【" +
+      categoryKey +
+      "】听力材料及 3 道四选一选择题。" +
+      roleRule +
+      "必须只返回纯 JSON 对象（严禁包含 Markdown 代码块标记）：\n" +
+      "{\n" +
+      '  "title": "简明中文标题",\n' +
+      '  "transcript": [\n' +
+      '    { "id": "s1", "speaker": "narrator", "en": "英文原句", "zh": "精准中文翻译" }\n' +
+      "  ],\n" +
+      '  "questions": [\n' +
+      "    {\n" +
+      '      "prompt": "英文提问句",\n' +
+      '      "options": { "A": "...", "B": "...", "C": "...", "D": "..." },\n' +
+      '      "answer": "B",\n' +
+      '      "evidenceSentenceId": "s2",\n' +
+      '      "explanation": "简明中文解析（指出对应原句与同义替换点）"\n' +
+      "    }\n" +
+      "  ]\n" +
+      "}";
+
+    var usrPrompt =
+      "题型：" +
+      categoryKey +
+      "；级别：" +
+      state.level +
+      (topicKw ? "；指定话题方向：" + topicKw : "；话题方向：校园/科技/社会/生态随机真题高频题材");
+
+    try {
+      var res = await callOpenAiJson(sysPrompt, usrPrompt);
+      var parsed = res.parsed;
+      if (!parsed || !Array.isArray(parsed.transcript) || !parsed.transcript.length) {
+        throw new Error("生成结果缺少有效的 transcript 分句数组");
+      }
+      var newSet = normalizeGeneratedListeningSet(parsed, categoryKey, state.level);
+      state.customListenings.push(newSet);
+      state.selectedLsId = newSet.id;
+      saveAppState();
+      document.getElementById("aiLsTopicInput").value = "";
+      document.getElementById("aiGenLsPanel").classList.add("hidden");
+      statusEl.textContent = "";
+      ListenEngine.loadSet(newSet);
+      renderListenModule();
+      showToast("AI 新听力已生成，请点击 PLAY 开始盲听作答");
+    } catch (err) {
+      statusEl.textContent = "生成失败：" + (err.message || "接口异常");
+    } finally {
+      btn.disabled = false;
+    }
   }
 
   async function handleAiListenAnalysis(qId) {
@@ -2023,115 +2503,307 @@
   }
 
   /* ==========================================================================
-     模块 03 // 间隔重复生词本（列表遮蔽自测 + 简化版 SM-2 闪卡）
+     模块 03 // 多词书词库、原生美/英音朗读、记忆状态筛选 & AI 语境生词本
      ========================================================================== */
   var vocabUi = {
     mode: "list", // 'list' | 'card'
+    onlyWeak: false, // 仅看模糊与需复习词
     maskEn: false,
     maskZh: false,
     cardFlipped: false,
-    activeCardId: null,
+    activeCardKey: null,
     reviewAhead: false
   };
 
-  function addWordToVocab(item) {
-    var cleanEn = String(item.en || "").trim();
-    if (!cleanEn) return;
-    for (var i = 0; i < state.vocabList.length; i++) {
-      if (state.vocabList[i].en.toLowerCase() === cleanEn.toLowerCase()) {
-        showToast("「" + cleanEn + "」已在生词本中");
-        return;
+  function getWordMemoryStatus(wordStr) {
+    var k = String(wordStr || "").toLowerCase().trim();
+    return (state.vocabStatusMap && state.vocabStatusMap[k]) || "";
+  }
+
+  function setWordMemoryStatus(wordStr, statusVal) {
+    var k = String(wordStr || "").toLowerCase().trim();
+    if (!k) return;
+    if (!state.vocabStatusMap) state.vocabStatusMap = {};
+    var prev = state.vocabStatusMap[k] || "";
+    if (prev === statusVal) {
+      // 再次点击当前已激活状态可取消标记
+      delete state.vocabStatusMap[k];
+    } else {
+      state.vocabStatusMap[k] = statusVal;
+      if (prev !== statusVal) {
+        ensureTodayActivity().vocabReviewed += 1;
       }
     }
-    var dictHit = window.CET_DICT.lookup(cleanEn);
-    var phonetic =
-      item.phonetic ||
-      (dictHit && dictHit.matched && dictHit.entry.phonetic ? dictHit.entry.phonetic : "");
-    var zh =
-      item.zh ||
-      (dictHit && dictHit.matched ? window.CET_DICT.formatEntryPlainMeaning(dictHit.entry) : "");
-
-    var now = Date.now();
-    state.vocabList.unshift({
-      id: "v-" + now + "-" + Math.floor(Math.random() * 999),
-      en: cleanEn,
-      phonetic: phonetic,
-      zh: zh || "待补充中文释义",
-      example: item.example || "",
-      addedAt: now,
-      repetitions: 0,
-      efactor: 2.5,
-      interval: 0,
-      nextReview: now
-    });
     saveAppState();
-    if (state.activeTab === "vocab") renderVocabModule();
-    showToast("已收录至生词本 // " + cleanEn);
+    renderVocabModule(false);
   }
 
-  function getDueVocabQueue() {
-    var now = Date.now();
-    var due = [];
-    for (var i = 0; i < state.vocabList.length; i++) {
-      if ((state.vocabList[i].nextReview || 0) <= now) {
-        due.push(state.vocabList[i]);
-      }
-    }
-    if (!due.length && vocabUi.reviewAhead && state.vocabList.length) {
-      return state.vocabList.slice().sort(function (a, b) {
-        return (a.nextReview || 0) - (b.nextReview || 0);
-      });
-    }
-    return due;
-  }
-
-  /* 简化版 SM-2 算法：grade 1=忘记, 2=模糊, 3=认识 */
-  function applySm2Review(wordId, grade) {
+  // 调用已配置的 AI 接口自动补全生词的英美音标、当前语境释义与记忆技巧
+  async function enrichVocabItemWithAI(vocabId, contextSentence) {
+    if (!hasApiKey()) return;
     var target = null;
     for (var i = 0; i < state.vocabList.length; i++) {
-      if (state.vocabList[i].id === wordId) {
+      if (state.vocabList[i].id === vocabId) {
         target = state.vocabList[i];
         break;
       }
     }
     if (!target) return;
 
-    var now = Date.now();
-    var DAY_MS = 24 * 3600 * 1000;
-    var ef = target.efactor || 2.5;
-    var reps = target.repetitions || 0;
-    var interval = target.interval || 0;
+    showToast("AI 正在补全「" + target.en + "」音标、语境释义与记忆技巧...");
 
-    if (grade === 1) {
-      // 1 忘记：重置间隔，10 分钟后再次出现
-      reps = 0;
-      interval = 0;
-      ef = Math.max(1.3, ef - 0.2);
-      target.nextReview = now + 10 * 60 * 1000;
-    } else if (grade === 2) {
-      // 2 模糊：短步进 1 天（或原间隔 1.2 倍）
-      reps += 1;
-      interval = interval < 1 ? 1 : Math.max(1, Math.round(interval * 1.2));
-      ef = Math.max(1.3, ef - 0.08);
-      target.nextReview = now + interval * DAY_MS;
-    } else {
-      // 3 认识：标准 SM-2 指数拉长
-      reps += 1;
-      if (reps === 1) interval = 1;
-      else if (reps === 2) interval = 3;
-      else interval = Math.round(interval * ef);
-      ef = Math.min(3.0, ef + 0.1);
-      target.nextReview = now + interval * DAY_MS;
+    var sysPrompt =
+      "你是大学英语四六级词汇助记专家。请针对给定单词（及可选上下文原句），返回严格纯 JSON 对象（不要输出 Markdown 代码块）：\n" +
+      "{\n" +
+      '  "uk": "/英式音标/",\n' +
+      '  "us": "/美式音标/",\n' +
+      '  "pos": "词性，如 v. / n. / adj.",\n' +
+      '  "zh": "核心四级中文释义（简练精准）",\n' +
+      '  "contextMeaning": "该词在当前语境句中的具体贴切含义（若无语境句则写四级常见考法搭配）",\n' +
+      '  "mnemonic": "词根词缀拆解或联想记忆技巧（40字以内）",\n' +
+      '  "example": "一句标准四级真题难度英文例句",\n' +
+      '  "exampleZh": "该例句的中文翻译"\n' +
+      "}";
+
+    var usrPrompt =
+      "目标单词/词组：" +
+      target.en +
+      (contextSentence ? "\n所在阅读/翻译/听力上下文原句：" + contextSentence : "");
+
+    try {
+      var res = await callOpenAiJson(sysPrompt, usrPrompt);
+      var p = res.parsed || {};
+      if (p.uk) target.uk = p.uk;
+      if (p.us) target.us = p.us;
+      if (p.us || p.uk) target.phonetic = p.us || p.uk;
+      if (p.pos) target.pos = p.pos;
+      if (p.zh) target.zh = p.zh;
+      if (p.contextMeaning) target.contextMeaning = "语境释义：" + p.contextMeaning.replace(/^语境释义[:：]\s*/, "");
+      if (p.mnemonic) target.mnemonic = "记忆技巧：" + p.mnemonic.replace(/^(记忆技巧|助记)[:：]\s*/, "");
+      if (p.example && !target.example) target.example = p.example;
+      if (p.exampleZh && !target.exampleZh) target.exampleZh = p.exampleZh;
+      target.aiEnriched = true;
+
+      saveAppState();
+      if (state.activeTab === "vocab") {
+        renderVocabModule(false);
+      }
+      showToast("AI 已补全「" + target.en + "」语境释义与记忆技巧");
+    } catch (err) {
+      showToast("已存入生词本（AI 补全未完成：" + (err.message || "接口异常").slice(0, 38) + "）");
+    }
+  }
+
+  function addWordToVocab(item) {
+    var cleanEn = String(item.en || "").trim();
+    if (!cleanEn) return;
+    var lower = cleanEn.toLowerCase();
+
+    for (var i = 0; i < state.vocabList.length; i++) {
+      if (state.vocabList[i].en.toLowerCase() === lower) {
+        if (item.triggerAiEnrich && hasApiKey() && !state.vocabList[i].mnemonic) {
+          enrichVocabItemWithAI(state.vocabList[i].id, item.contextSentence || "");
+        } else {
+          showToast("「" + cleanEn + "」已在我的生词本中");
+        }
+        return;
+      }
     }
 
-    target.repetitions = reps;
-    target.efactor = ef;
-    target.interval = interval;
+    var dictHit = window.CET_DICT.lookup(cleanEn);
+    var entry = dictHit && dictHit.matched ? dictHit.entry : null;
+    var uk = item.uk || (entry && entry.uk) || item.phonetic || (entry && entry.phonetic) || "";
+    var us = item.us || (entry && entry.us) || item.phonetic || (entry && entry.phonetic) || "";
+    var pos = item.pos || (entry && entry.pos) || "";
+    var zh =
+      item.zh ||
+      (entry ? entry.zh || window.CET_DICT.formatEntryPlainMeaning(entry) : "");
+    var example = item.example || (entry && entry.example) || item.contextSentence || "";
+    var exampleZh = item.exampleZh || (entry && entry.exampleZh) || "";
+
+    var now = Date.now();
+    var newId = "v-" + now + "-" + Math.floor(Math.random() * 999);
+    var newEntry = {
+      id: newId,
+      en: cleanEn,
+      uk: uk,
+      us: us,
+      phonetic: us || uk,
+      pos: pos,
+      zh: zh || (hasApiKey() ? "正在调用 AI 补全语境释义..." : "待补充中文释义"),
+      contextMeaning: item.contextSentence
+        ? "来源原句：" + item.contextSentence
+        : "",
+      mnemonic: "",
+      example: example,
+      exampleZh: exampleZh,
+      addedAt: now,
+      repetitions: 0,
+      efactor: 2.5,
+      interval: 0,
+      nextReview: now
+    };
+
+    state.vocabList.unshift(newEntry);
+    if (!state.vocabStatusMap) state.vocabStatusMap = {};
+    if (!state.vocabStatusMap[lower]) {
+      state.vocabStatusMap[lower] = "review";
+    }
+    saveAppState();
+    if (state.activeTab === "vocab") renderVocabModule(false);
+
+    if (hasApiKey() && (item.triggerAiEnrich !== false)) {
+      enrichVocabItemWithAI(newId, item.contextSentence || "");
+    } else {
+      showToast("已加入我的生词本 // " + cleanEn);
+    }
+  }
+
+  // 统一获取当前选中词书的标准化词条列表
+  function getActiveBookNormalizedItems() {
+    var bookId = state.selectedVocabBook || "cet4_core";
+    if (bookId === "user_notebook") {
+      return state.vocabList.map(function (v) {
+        return {
+          key: v.en.toLowerCase(),
+          vocabId: v.id,
+          isNotebook: true,
+          en: v.en,
+          uk: v.uk || v.phonetic || "",
+          us: v.us || v.phonetic || "",
+          pos: v.pos || "",
+          zh: v.zh || "",
+          contextMeaning: v.contextMeaning || "",
+          mnemonic: v.mnemonic || "",
+          example: v.example || "",
+          exampleZh: v.exampleZh || "",
+          extraTag: "我的生词本",
+          nextReview: v.nextReview || 0,
+          repetitions: v.repetitions || 0,
+          efactor: v.efactor || 2.5
+        };
+      });
+    }
+
+    var rawWords = window.CET_DICT.getBookWords(bookId) || [];
+    return rawWords.map(function (w) {
+      return {
+        key: w.word.toLowerCase(),
+        vocabId: "",
+        isNotebook: false,
+        en: w.word,
+        uk: w.uk || w.phonetic || "",
+        us: w.us || w.phonetic || "",
+        pos: w.pos || "",
+        zh: w.zh || "",
+        contextMeaning: "",
+        mnemonic: "",
+        example: w.example || "",
+        exampleZh: w.exampleZh || "",
+        extraTag: w.extraTag || "",
+        nextReview: 0,
+        repetitions: 0,
+        efactor: 2.5
+      };
+    });
+  }
+
+  function getDueVocabQueue() {
+    var items = getActiveBookNormalizedItems();
+    var now = Date.now();
+
+    if (state.selectedVocabBook === "user_notebook") {
+      var due = [];
+      for (var i = 0; i < items.length; i++) {
+        var st = getWordMemoryStatus(items[i].en);
+        if (vocabUi.onlyWeak && st !== "fuzzy" && st !== "review") continue;
+        if ((items[i].nextReview || 0) <= now) {
+          due.push(items[i]);
+        }
+      }
+      if (!due.length && vocabUi.reviewAhead && items.length) {
+        return items.slice().sort(function (a, b) {
+          return (a.nextReview || 0) - (b.nextReview || 0);
+        });
+      }
+      return due;
+    }
+
+    // 内置三大词书闪卡队列：优先复习标记为「需复习 / 模糊」及「未标记认识」的词条
+    var bookQueue = [];
+    for (var j = 0; j < items.length; j++) {
+      var status = getWordMemoryStatus(items[j].en);
+      if (vocabUi.onlyWeak) {
+        if (status === "fuzzy" || status === "review") bookQueue.push(items[j]);
+      } else if (status !== "known" || vocabUi.reviewAhead) {
+        bookQueue.push(items[j]);
+      }
+    }
+    // 需复习排最前，其次模糊，再次未学
+    var weight = { review: 0, fuzzy: 1, "": 2, known: 3 };
+    bookQueue.sort(function (a, b) {
+      var wa = weight[getWordMemoryStatus(a.en)];
+      var wb = weight[getWordMemoryStatus(b.en)];
+      if (wa === undefined) wa = 2;
+      if (wb === undefined) wb = 2;
+      return wa - wb;
+    });
+    return bookQueue;
+  }
+
+  /* 简化版 SM-2 算法 + 记忆三态联动：grade 1=需复习(忘记), 2=模糊, 3=认识 */
+  function applySm2Review(cardKey, grade) {
+    var statusMapVal = grade === 1 ? "review" : grade === 2 ? "fuzzy" : "known";
+    if (!state.vocabStatusMap) state.vocabStatusMap = {};
+    state.vocabStatusMap[String(cardKey).toLowerCase()] = statusMapVal;
+
+    // 若该词在「我的生词本」中，同步更新其 SM-2 下次复习时间戳
+    var target = null;
+    for (var i = 0; i < state.vocabList.length; i++) {
+      if (
+        state.vocabList[i].id === cardKey ||
+        state.vocabList[i].en.toLowerCase() === String(cardKey).toLowerCase()
+      ) {
+        target = state.vocabList[i];
+        break;
+      }
+    }
+
+    if (target) {
+      var now = Date.now();
+      var DAY_MS = 24 * 3600 * 1000;
+      var ef = target.efactor || 2.5;
+      var reps = target.repetitions || 0;
+      var interval = target.interval || 0;
+
+      if (grade === 1) {
+        reps = 0;
+        interval = 0;
+        ef = Math.max(1.3, ef - 0.2);
+        target.nextReview = now + 10 * 60 * 1000;
+      } else if (grade === 2) {
+        reps += 1;
+        interval = interval < 1 ? 1 : Math.max(1, Math.round(interval * 1.2));
+        ef = Math.max(1.3, ef - 0.08);
+        target.nextReview = now + interval * DAY_MS;
+      } else {
+        reps += 1;
+        if (reps === 1) interval = 1;
+        else if (reps === 2) interval = 3;
+        else interval = Math.round(interval * ef);
+        ef = Math.min(3.0, ef + 0.1);
+        target.nextReview = now + interval * DAY_MS;
+      }
+
+      target.repetitions = reps;
+      target.efactor = ef;
+      target.interval = interval;
+    }
 
     var act = ensureTodayActivity();
     act.vocabReviewed += 1;
     vocabUi.cardFlipped = false;
-    vocabUi.activeCardId = null;
+    vocabUi.activeCardKey = null;
 
     saveAppState();
     renderVocabModule(true);
@@ -2149,19 +2821,80 @@
   }
 
   function renderVocabModule(autoSpeakCard) {
-    var total = state.vocabList.length;
-    document.getElementById("vocabCountSerif").textContent = String(total).padStart(2, "0");
-
-    var dueCount = 0;
-    var now = Date.now();
-    for (var i = 0; i < total; i++) {
-      if ((state.vocabList[i].nextReview || 0) <= now) dueCount++;
+    // 1. 同步顶部英/美音全局开关状态
+    var accBtns = document.querySelectorAll("#vocabAccentSwitch .accent-btn");
+    for (var a = 0; a < accBtns.length; a++) {
+      accBtns[a].classList.toggle(
+        "active",
+        accBtns[a].getAttribute("data-accent") === state.ttsAccent
+      );
     }
 
+    // 2. 更新四大词书角标与选中态
+    var booksMeta = window.CET_DICT.getBooksMeta();
+    for (var b = 0; b < booksMeta.length; b++) {
+      var bm = booksMeta[b];
+      var cntEl = document.getElementById("bookCnt-" + bm.id);
+      if (cntEl) {
+        cntEl.textContent =
+          bm.id === "user_notebook" ? state.vocabList.length : bm.words.length;
+      }
+    }
+    var bookTabBtns = document.querySelectorAll("#vocabBookTabs .book-tab-btn");
+    for (var bt = 0; bt < bookTabBtns.length; bt++) {
+      bookTabBtns[bt].classList.toggle(
+        "active",
+        bookTabBtns[bt].getAttribute("data-book") === state.selectedVocabBook
+      );
+    }
+
+    var allBookItems = getActiveBookNormalizedItems();
+    var knownCnt = 0;
+    var fuzzyCnt = 0;
+    var reviewCnt = 0;
+    for (var s = 0; s < allBookItems.length; s++) {
+      var st = getWordMemoryStatus(allBookItems[s].en);
+      if (st === "known") knownCnt++;
+      else if (st === "fuzzy") fuzzyCnt++;
+      else if (st === "review") reviewCnt++;
+    }
+    var unmarkCnt = Math.max(0, allBookItems.length - knownCnt - fuzzyCnt - reviewCnt);
+
+    var filteredItems = vocabUi.onlyWeak
+      ? allBookItems.filter(function (it) {
+          var st2 = getWordMemoryStatus(it.en);
+          return st2 === "fuzzy" || st2 === "review";
+        })
+      : allBookItems;
+
+    document.getElementById("vocabCountSerif").textContent = String(
+      filteredItems.length
+    ).padStart(2, "0");
+
+    var curBookMeta = null;
+    for (var m = 0; m < booksMeta.length; m++) {
+      if (booksMeta[m].id === state.selectedVocabBook) curBookMeta = booksMeta[m];
+    }
+    document.getElementById("vocabBookMetaStrip").innerHTML =
+      "<span>" +
+      esc(curBookMeta ? curBookMeta.desc : "") +
+      "</span>" +
+      '<span style="font-family:var(--font-mono);">认识 ' +
+      knownCnt +
+      " · 模糊 " +
+      fuzzyCnt +
+      " · 需复习 " +
+      reviewCnt +
+      " · 未标记 " +
+      unmarkCnt +
+      "</span>";
+
+    // 3. 今日复习游标卡尺刻度
+    var queueLen = getDueVocabQueue().length;
     var todayRev = ensureTodayActivity().vocabReviewed || 0;
     var pct = Math.min(100, (todayRev / 10) * 100);
     document.getElementById("vocabDailyReadout").textContent =
-      "今日已复习 " + todayRev + " / 10 词 · 当前待复习 " + dueCount + " 词";
+      "今日已复习 " + todayRev + " / 10 词 · 当前词书待巩固 " + queueLen + " 词";
     document.getElementById("vocabVernierSwept").style.width = pct.toFixed(1) + "%";
     document.getElementById("vocabVernierCursor").style.left = pct.toFixed(1) + "%";
     document.getElementById("vocabVernierTag").textContent =
@@ -2175,6 +2908,11 @@
       .classList.toggle("hidden", vocabUi.mode !== "card");
 
     if (vocabUi.mode === "list") {
+      var filterBtn = document.getElementById("btnFilterWeakWords");
+      filterBtn.textContent =
+        "仅看模糊与需复习词: " + (vocabUi.onlyWeak ? "ON (" + filteredItems.length + ")" : "OFF");
+      filterBtn.classList.toggle("active", vocabUi.onlyWeak);
+
       document.getElementById("btnMaskEn").textContent =
         "遮蔽英文: " + (vocabUi.maskEn ? "ON" : "OFF");
       document.getElementById("btnMaskZh").textContent =
@@ -2183,46 +2921,145 @@
       document.getElementById("btnMaskZh").classList.toggle("active", vocabUi.maskZh);
 
       var ledgerEl = document.getElementById("vocabLedgerList");
-      if (!total) {
-        ledgerEl.innerHTML =
-          '<div class="empty-ledger-note">生词本为空。在任意翻译范文或听力原文中双击/点选英文单词，即可一键收录。</div>';
+      if (!filteredItems.length) {
+        ledgerEl.innerHTML = vocabUi.onlyWeak
+          ? '<div class="empty-ledger-note">当前词书中暂无标记为「模糊」或「需复习」的单词。可在列表中点击右侧状态按钮进行标记，或关闭筛选查看全书。</div>'
+          : '<div class="empty-ledger-note">我的生词本为空。在翻译、听力或内置词书中点击「+ 加入生词本」，即可调用 AI 自动补全语境释义与记忆技巧。</div>';
         return;
       }
+
+      var isUk = state.ttsAccent === "en-GB";
       var rows = [];
-      for (var r = 0; r < total; r++) {
-        var v = state.vocabList[r];
-        var dueInfo = formatDueLabel(v.nextReview);
-        rows.push(
-          '<div class="vocab-row">' +
-            '<div class="vocab-en-cell">' +
+      for (var r = 0; r < filteredItems.length; r++) {
+        var v = filteredItems[r];
+        var memSt = getWordMemoryStatus(v.en);
+        var phonText = "";
+        if (!vocabUi.maskEn) {
+          if (v.uk && v.us && v.uk !== v.us) {
+            phonText = isUk
+              ? "UK " + v.uk + " · US " + v.us
+              : "US " + v.us + " · UK " + v.uk;
+          } else {
+            phonText = (isUk ? "UK " : "US ") + (v.us || v.uk || "");
+          }
+        }
+
+        var inUserNotebook = state.vocabList.some(function (u) {
+          return u.en.toLowerCase() === v.en.toLowerCase();
+        });
+
+        var aiNoteHtml = "";
+        if ((v.contextMeaning || v.mnemonic) && !vocabUi.maskZh) {
+          aiNoteHtml =
+            '<div class="vocab-ai-note">' +
+            (v.contextMeaning ? "<div>" + esc(v.contextMeaning) + "</div>" : "") +
+            (v.mnemonic ? "<div>" + esc(v.mnemonic) + "</div>" : "") +
+            "</div>";
+        }
+
+        var exHtml = "";
+        if (v.example) {
+          exHtml =
+            '<div class="vocab-ex-block">' +
+            '<div class="vocab-ex-en">' +
+            '<button type="button" class="speaker-btn" data-speak-word="' +
+            esc(v.example) +
+            '" title="朗读真题例句" style="margin-right:6px;">' +
+            SPEAKER_SVG +
+            "<span>例句</span></button>" +
             '<span class="' +
             (vocabUi.maskEn ? "masked-text" : "") +
             '" data-peek="1">' +
-            esc(v.en) +
+            (vocabUi.maskEn ? esc(v.example) : wrapWords(v.example)) +
             "</span>" +
-            (v.phonetic && !vocabUi.maskEn
-              ? '<span class="vocab-phonetic-sub">' + esc(v.phonetic) + "</span>"
+            "</div>" +
+            (v.exampleZh
+              ? '<div class="vocab-ex-zh"><span class="' +
+                (vocabUi.maskZh ? "masked-text" : "") +
+                '" data-peek="1">' +
+                esc(v.exampleZh) +
+                "</span></div>"
               : "") +
-            "</div>" +
-            '<div class="vocab-zh-cell">' +
-            '<span class="' +
-            (vocabUi.maskZh ? "masked-text" : "") +
-            '" data-peek="1">' +
-            esc(v.zh) +
-            "</span>" +
-            "</div>" +
+            "</div>";
+        }
+
+        var opsHtml = "";
+        if (v.isNotebook) {
+          var dueInfo = formatDueLabel(v.nextReview);
+          opsHtml =
             '<div class="vocab-due-cell ' +
             (dueInfo.due ? "due-now" : "") +
             '">' +
             esc(dueInfo.text) +
             "</div>" +
             '<div class="vocab-ops-cell">' +
-            '<button type="button" class="text-btn" data-speak-word="' +
-            esc(v.en) +
-            '">发音</button>' +
+            '<button type="button" class="text-btn" data-ai-enrich-id="' +
+            esc(v.vocabId) +
+            '">AI 补全助记</button>' +
             '<button type="button" class="text-btn" data-del-vocab="' +
-            esc(v.id) +
+            esc(v.vocabId) +
             '">移除</button>' +
+            "</div>";
+        } else {
+          opsHtml =
+            '<div class="vocab-ops-cell">' +
+            (inUserNotebook
+              ? '<span class="eyebrow-meta">已入生词本</span>'
+              : '<button type="button" class="text-btn" data-collect-book-word="' +
+                esc(v.en) +
+                '">+ 加入生词本 (AI)</button>') +
+            "</div>";
+        }
+
+        rows.push(
+          '<div class="vocab-row">' +
+            '<div class="vocab-en-cell">' +
+            '<div class="vocab-word-head">' +
+            '<span class="' +
+            (vocabUi.maskEn ? "masked-text" : "") +
+            '" data-peek="1">' +
+            esc(v.en) +
+            "</span>" +
+            '<button type="button" class="speaker-btn" data-speak-word="' +
+            esc(v.en) +
+            '" title="朗读单词">' +
+            SPEAKER_SVG +
+            "</button>" +
+            "</div>" +
+            (phonText ? '<div class="vocab-phonetic-sub">' + esc(phonText) + "</div>" : "") +
+            (v.extraTag ? '<span class="vocab-tag-chip">' + esc(v.extraTag) + "</span>" : "") +
+            "</div>" +
+            '<div class="vocab-zh-cell">' +
+            "<div>" +
+            (v.pos ? '<span class="vocab-pos-badge">' + esc(v.pos) + "</span>" : "") +
+            '<span class="' +
+            (vocabUi.maskZh ? "masked-text" : "") +
+            '" data-peek="1">' +
+            esc(v.zh) +
+            "</span>" +
+            "</div>" +
+            aiNoteHtml +
+            exHtml +
+            "</div>" +
+            '<div class="vocab-right-col">' +
+            '<div class="mem-status-group" role="group" aria-label="记忆状态标记">' +
+            '<button type="button" class="mem-status-btn ' +
+            (memSt === "known" ? "active-known" : "") +
+            '" data-mem-word="' +
+            esc(v.en) +
+            '" data-mem-val="known">认识</button>' +
+            '<button type="button" class="mem-status-btn ' +
+            (memSt === "fuzzy" ? "active-fuzzy" : "") +
+            '" data-mem-word="' +
+            esc(v.en) +
+            '" data-mem-val="fuzzy">模糊</button>' +
+            '<button type="button" class="mem-status-btn ' +
+            (memSt === "review" ? "active-review" : "") +
+            '" data-mem-word="' +
+            esc(v.en) +
+            '" data-mem-val="review">需复习</button>' +
+            "</div>" +
+            opsHtml +
             "</div>" +
             "</div>"
         );
@@ -2235,9 +3072,10 @@
 
   function renderFlashcardStage(autoSpeak) {
     var stage = document.getElementById("flashcardStage");
-    if (!state.vocabList.length) {
+    var allItems = getActiveBookNormalizedItems();
+    if (!allItems.length) {
       stage.innerHTML =
-        '<div class="empty-ledger-note">生词本暂无词条，请先在阅读中划词收录或手动添加。</div>';
+        '<div class="empty-ledger-note">当前词书暂无词条，请切换至内置四级词书或在阅读中划词加入生词本。</div>';
       return;
     }
 
@@ -2245,58 +3083,81 @@
     if (!queue.length) {
       stage.innerHTML =
         '<div class="fc-meta-top"><span>SM-2 SCHEDULER</span><span>ALL CLEAR</span></div>' +
-        '<h2 class="fc-word-hero" style="font-size:1.6rem;">当前到期生词已全部复习完毕</h2>' +
+        '<h2 class="fc-word-hero" style="font-size:1.6rem;">当前筛选条件下的待复习词已全部完成</h2>' +
         '<p class="sidebar-note" style="margin-bottom:20px;">今日已复习 ' +
         (ensureTodayActivity().vocabReviewed || 0) +
-        " 词。如需继续强化巩固，可开启提前复习轮次。</p>" +
-        '<button type="button" class="ink-btn small" id="btnReviewAhead">提前巩固全部生词</button>';
+        " 词。如需通刷当前词书全部词条，可开启提前巩固轮次。</p>" +
+        '<button type="button" class="ink-btn small" id="btnReviewAhead">通刷巩固本册全部词条</button>';
       return;
     }
 
     var card = queue[0];
-    var changedCard = vocabUi.activeCardId !== card.id;
-    vocabUi.activeCardId = card.id;
+    var cardIdKey = card.vocabId || card.en;
+    var changedCard = vocabUi.activeCardKey !== cardIdKey;
+    vocabUi.activeCardKey = cardIdKey;
+    var dispPhon = state.ttsAccent === "en-GB" ? card.uk || card.us : card.us || card.uk;
 
     stage.innerHTML =
       '<div class="fc-meta-top">' +
       "<span>QUEUE REMAINING: " +
       queue.length +
-      "</span>" +
-      "<span>REPS: " +
-      (card.repetitions || 0) +
-      " // EF: " +
-      (card.efactor || 2.5).toFixed(2) +
+      " (" +
+      esc(state.ttsAccent) +
+      ")</span>" +
+      "<span>STATUS: " +
+      esc((getWordMemoryStatus(card.en) || "UNMARKED").toUpperCase()) +
       "</span>" +
       "</div>" +
       '<h2 class="fc-word-hero">' +
       esc(card.en) +
       "</h2>" +
       '<div class="fc-phonetic">' +
-      esc(card.phonetic || "") +
-      ' <button type="button" class="text-btn" id="btnFcSpeak">重听发音 [R]</button></div>' +
+      esc(dispPhon || "") +
+      ' <button type="button" class="speaker-btn" id="btnFcSpeak" style="margin-left:8px;">' +
+      SPEAKER_SVG +
+      "<span>朗读 [R]</span></button></div>" +
       '<div class="fc-back-area">' +
       (vocabUi.cardFlipped
         ? '<div class="fc-meaning-text">' +
+          (card.pos ? '<span class="vocab-pos-badge">' + esc(card.pos) + "</span>" : "") +
           esc(card.zh) +
           "</div>" +
+          (card.contextMeaning || card.mnemonic
+            ? '<div class="vocab-ai-note" style="margin-bottom:10px;">' +
+              (card.contextMeaning ? "<div>" + esc(card.contextMeaning) + "</div>" : "") +
+              (card.mnemonic ? "<div>" + esc(card.mnemonic) + "</div>" : "") +
+              "</div>"
+            : "") +
           (card.example
-            ? '<div class="fc-example-text">' + wrapWords(card.example) + "</div>"
+            ? '<div class="fc-example-text">' +
+              '<button type="button" class="speaker-btn" data-speak-word="' +
+              esc(card.example) +
+              '" style="margin-right:6px;">' +
+              SPEAKER_SVG +
+              "<span>例句</span></button>" +
+              wrapWords(card.example) +
+              (card.exampleZh
+                ? '<div style="font-family:var(--font-sans);font-size:12.5px;margin-top:4px;">' +
+                  esc(card.exampleZh) +
+                  "</div>"
+                : "") +
+              "</div>"
             : "")
-        : '<button type="button" class="ghost-btn" id="btnFcFlip">点击翻面查看释义 [Space]</button>') +
+        : '<button type="button" class="ghost-btn" id="btnFcFlip">点击翻面查看释义与真题例句 [Space]</button>') +
       "</div>" +
       (vocabUi.cardFlipped
         ? '<div class="fc-controls-grid">' +
           '<button type="button" class="fc-rate-btn forget" data-sm2-grade="1">' +
-          '<span class="fc-rate-title">1 / 忘记</span>' +
-          '<span class="fc-rate-sub">10 分钟后重现</span>' +
+          '<span class="fc-rate-title">1 / 需复习</span>' +
+          '<span class="fc-rate-sub">标记需复习 · 10 分钟后重现</span>' +
           "</button>" +
           '<button type="button" class="fc-rate-btn" data-sm2-grade="2">' +
           '<span class="fc-rate-title">2 / 模糊</span>' +
-          '<span class="fc-rate-sub">1 天后短距复习</span>' +
+          '<span class="fc-rate-sub">标记模糊 · 1 天后短距复习</span>' +
           "</button>" +
           '<button type="button" class="fc-rate-btn know" data-sm2-grade="3">' +
           '<span class="fc-rate-title">3 / 认识</span>' +
-          '<span class="fc-rate-sub">按 SM-2 延长间隔</span>' +
+          '<span class="fc-rate-sub">标记已认识 · SM-2 延长间隔</span>' +
           "</button>" +
           "</div>"
         : "");
@@ -2640,7 +3501,7 @@
       cloned.apiConfig.apiKey = "";
     }
     return {
-      version: 1,
+      version: 2,
       exportedAt: nowTimeLabel(),
       snowEnabled: window.CET_SNOW ? window.CET_SNOW.isEnabled() : true,
       appState: cloned
@@ -2653,7 +3514,17 @@
       throw new Error("无效的备份数据结构");
     }
     var keepApi = Object.assign({}, state.apiConfig);
-    state = Object.assign(getDefaultState(), incoming);
+    var defs = getDefaultState();
+    state = Object.assign(defs, incoming);
+    // 兼容旧版本同步码：补齐新增的词库状态、生词本与 AI 听力字段
+    if (!state.vocabStatusMap || typeof state.vocabStatusMap !== "object") state.vocabStatusMap = {};
+    if (!Array.isArray(state.customListenings)) state.customListenings = [];
+    if (!Array.isArray(state.customTranslations)) state.customTranslations = [];
+    if (!Array.isArray(state.vocabList)) state.vocabList = [];
+    if (state.ttsAccent !== "en-GB") state.ttsAccent = "en-US";
+    if (!state.selectedVocabBook) state.selectedVocabBook = "cet4_core";
+    if (!state.mistakes) state.mistakes = { translations: [], listenings: [] };
+    state.apiConfig = Object.assign({}, defs.apiConfig, incoming.apiConfig || {});
     // 保留本机已配置的 API Key，除非备份中明确含有非空 Key
     if (!incoming.apiConfig || !incoming.apiConfig.apiKey) {
       state.apiConfig.apiKey = keepApi.apiKey;
@@ -2872,11 +3743,84 @@
         return;
       }
 
-      // 听力点击原文单句播报
+      // 听力点击原文单句精听复读（喇叭按钮或整行点击；点击英文单词时交给查词引擎）
       var playSidBtn = e.target.closest("[data-play-sid]");
       if (playSidBtn) {
-        ListenEngine.jumpToSentenceById(playSidBtn.getAttribute("data-play-sid"), false);
-        ListenEngine.play();
+        ListenEngine.playSingleSentenceById(playSidBtn.getAttribute("data-play-sid"));
+        return;
+      }
+      var tsRow = e.target.closest("#lsTranscriptList .ts-sentence-item");
+      if (tsRow && !e.target.classList.contains("en-word")) {
+        var selTxt = window.getSelection ? String(window.getSelection()).trim() : "";
+        if (!selTxt) {
+          ListenEngine.playSingleSentenceById(tsRow.getAttribute("data-sid"));
+        }
+        return;
+      }
+
+      // 词书分类切换
+      var bookBtn = e.target.closest("[data-book]");
+      if (bookBtn) {
+        state.selectedVocabBook = bookBtn.getAttribute("data-book");
+        vocabUi.cardFlipped = false;
+        vocabUi.activeCardKey = null;
+        vocabUi.reviewAhead = false;
+        saveAppState();
+        renderVocabModule(vocabUi.mode === "card");
+        return;
+      }
+
+      // 美音 / 英音全局切换
+      var accentBtn = e.target.closest("[data-accent]");
+      if (accentBtn) {
+        state.ttsAccent = accentBtn.getAttribute("data-accent") === "en-GB" ? "en-GB" : "en-US";
+        saveAppState();
+        renderVocabModule(false);
+        speakEnglishText(state.ttsAccent === "en-GB" ? "British accent" : "American accent");
+        showToast("朗读口音已切换为 " + (state.ttsAccent === "en-GB" ? "英音 en-GB" : "美音 en-US"));
+        return;
+      }
+
+      // 记忆状态标记：认识 / 模糊 / 需复习
+      var memBtn = e.target.closest("[data-mem-word]");
+      if (memBtn) {
+        setWordMemoryStatus(memBtn.getAttribute("data-mem-word"), memBtn.getAttribute("data-mem-val"));
+        return;
+      }
+
+      // 内置词书单词加入生词本（AI 补全）
+      var collectBookBtn = e.target.closest("[data-collect-book-word]");
+      if (collectBookBtn) {
+        var bw = collectBookBtn.getAttribute("data-collect-book-word");
+        var hit = window.CET_DICT.lookup(bw);
+        var en0 = hit && hit.matched ? hit.entry : null;
+        addWordToVocab({
+          en: bw,
+          uk: en0 ? en0.uk : "",
+          us: en0 ? en0.us : "",
+          pos: en0 ? en0.pos : "",
+          zh: en0 ? en0.zh : "",
+          example: en0 ? en0.example : "",
+          exampleZh: en0 ? en0.exampleZh : "",
+          contextSentence: en0 ? en0.example : "",
+          triggerAiEnrich: true
+        });
+        renderVocabModule(false);
+        return;
+      }
+
+      // 生词本单条手动触发 AI 补全
+      var enrichBtn = e.target.closest("[data-ai-enrich-id]");
+      if (enrichBtn) {
+        if (!hasApiKey()) {
+          showToast("请先在右上角「API / 备份」配置接口后再使用 AI 补全");
+          return;
+        }
+        var eid = enrichBtn.getAttribute("data-ai-enrich-id");
+        var tgt = state.vocabList.filter(function (x) {
+          return x.id === eid;
+        })[0];
+        enrichVocabItemWithAI(eid, tgt && tgt.example ? tgt.example : "");
         return;
       }
 
@@ -2952,23 +3896,23 @@
           return v.id !== vid;
         });
         saveAppState();
-        renderVocabModule();
+        renderVocabModule(false);
         return;
       }
 
-      if (e.target.id === "btnFcFlip") {
+      if (e.target.closest("#btnFcFlip")) {
         vocabUi.cardFlipped = true;
         renderFlashcardStage(false);
         return;
       }
 
-      if (e.target.id === "btnFcSpeak") {
+      if (e.target.closest("#btnFcSpeak")) {
         var qCards = getDueVocabQueue();
         if (qCards.length) speakEnglishText(qCards[0].en);
         return;
       }
 
-      if (e.target.id === "btnReviewAhead") {
+      if (e.target.closest("#btnReviewAhead")) {
         vocabUi.reviewAhead = true;
         vocabUi.cardFlipped = false;
         renderFlashcardStage(true);
@@ -2978,7 +3922,7 @@
       var sm2Btn = e.target.closest("[data-sm2-grade]");
       if (sm2Btn) {
         var g = parseInt(sm2Btn.getAttribute("data-sm2-grade"), 10);
-        if (vocabUi.activeCardId) applySm2Review(vocabUi.activeCardId, g);
+        if (vocabUi.activeCardKey) applySm2Review(vocabUi.activeCardKey, g);
         return;
       }
 
@@ -3189,6 +4133,30 @@
     });
     vernierTrack.addEventListener("click", scrubByEvent);
 
+    // AI 生成新听力面板
+    document.getElementById("btnToggleAiGenLs").addEventListener("click", function () {
+      document.getElementById("aiGenLsPanel").classList.toggle("hidden");
+    });
+    document.getElementById("btnCancelAiGenLs").addEventListener("click", function () {
+      document.getElementById("aiGenLsPanel").classList.add("hidden");
+    });
+    document.getElementById("btnRunAiGenLs").addEventListener("click", handleAiGenerateListening);
+    document.getElementById("btnDeleteCustomLs").addEventListener("click", function () {
+      var cur = findListeningById(state.selectedLsId, state.level);
+      if (!cur || !cur.custom) return;
+      ListenEngine.stop();
+      state.customListenings = state.customListenings.filter(function (x) {
+        return x.id !== cur.id;
+      });
+      delete state.lsRecords[cur.id];
+      var rest = getListeningsForLevel(state.level);
+      state.selectedLsId = rest.length ? rest[0].id : "";
+      saveAppState();
+      ListenEngine.currentSet = null;
+      renderListenModule();
+      showToast("已删除该 AI 听力套题");
+    });
+
     document.getElementById("btnSubmitListen").addEventListener("click", handleSubmitListening);
     document.getElementById("btnResetListen").addEventListener("click", function () {
       ListenEngine.stop();
@@ -3208,6 +4176,12 @@
     document.getElementById("btnVocabListView").addEventListener("click", function () {
       vocabUi.mode = "list";
       renderVocabModule();
+    });
+    document.getElementById("btnFilterWeakWords").addEventListener("click", function () {
+      vocabUi.onlyWeak = !vocabUi.onlyWeak;
+      vocabUi.activeCardKey = null;
+      vocabUi.cardFlipped = false;
+      renderVocabModule(false);
     });
     document.getElementById("btnVocabCardView").addEventListener("click", function () {
       vocabUi.mode = "card";
@@ -3230,7 +4204,7 @@
         showToast("请输入英文单词或词组");
         return;
       }
-      addWordToVocab({ en: en, zh: zh });
+      addWordToVocab({ en: en, zh: zh, triggerAiEnrich: true });
       document.getElementById("manualWordEn").value = "";
       document.getElementById("manualWordZh").value = "";
     });
@@ -3439,9 +4413,9 @@
             renderFlashcardStage(false);
           }
         } else if (e.key === "1" || e.key === "2" || e.key === "3") {
-          if (vocabUi.cardFlipped && vocabUi.activeCardId) {
+          if (vocabUi.cardFlipped && vocabUi.activeCardKey) {
             e.preventDefault();
-            applySm2Review(vocabUi.activeCardId, parseInt(e.key, 10));
+            applySm2Review(vocabUi.activeCardKey, parseInt(e.key, 10));
           }
         } else if (e.key === "r" || e.key === "R") {
           var q = getDueVocabQueue();
@@ -3459,11 +4433,15 @@
     if (window.CET_SNOW) {
       window.CET_SNOW.init();
     }
+    TTSHelper.init();
     if (window.CET_DICT) {
       window.CET_DICT.initLookupUI({
         onAddVocab: addWordToVocab,
         onSpeak: function (w) {
           speakEnglishText(w);
+        },
+        getAccent: function () {
+          return state.ttsAccent;
         }
       });
     }

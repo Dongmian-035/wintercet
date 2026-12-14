@@ -1365,12 +1365,35 @@ ins.redpen-ins {
 
 .ts-sentence-item {
   display: grid;
-  grid-template-columns: 52px minmax(0, 1fr);
+  grid-template-columns: 64px minmax(0, 1fr);
   gap: 14px;
   padding: 14px 10px;
   border-bottom: 1px solid var(--rule);
   box-shadow: 0 1px 0 var(--ice-bevel);
+  cursor: pointer;
   transition: background-color 0.2s ease;
+}
+
+.ts-role-tag {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: var(--ink-muted);
+  border: 1px solid var(--rule-mid);
+  padding: 0 5px;
+  margin-right: 6px;
+  vertical-align: middle;
+}
+
+.ts-role-tag.female {
+  color: var(--pine);
+  border-color: var(--pine);
+}
+
+.ts-role-tag.male {
+  color: var(--ink);
+  border-color: var(--ink);
 }
 
 .ts-sentence-item:hover {
@@ -1417,14 +1440,14 @@ ins.redpen-ins {
   margin-top: 4px;
 }
 
-/* ---------- 03 / 生词本（单页建筑账本 + SM-2 闪卡） ---------- */
+/* ---------- 03 / 多词书词库与 AI 生词本（单页建筑账本 + SM-2 闪卡） ---------- */
 .single-sheet-header {
   position: relative;
   border-top: 1px solid var(--rule);
   box-shadow: inset 0 1px 0 var(--ice-bevel);
   margin-top: 44px;
   padding-top: 14px;
-  margin-bottom: 26px;
+  margin-bottom: 22px;
   display: flex;
   align-items: baseline;
   justify-content: space-between;
@@ -1432,9 +1455,113 @@ ins.redpen-ins {
   gap: 16px;
 }
 
+.vocab-top-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.accent-switch {
+  display: inline-flex;
+  align-items: center;
+  background: var(--bg-frost);
+  border: 1px solid var(--rule-mid);
+  box-shadow: 0 1px 0 var(--ice-bevel);
+  padding: 5px 10px;
+  gap: 8px;
+}
+
+.accent-btn {
+  background: transparent;
+  border: none;
+  padding: 2px 4px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.04em;
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+
+.accent-btn.active {
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .subview-tabs {
   display: flex;
   gap: 8px;
+}
+
+/* 四大词书分类切换矩阵栏 */
+.vocab-books-bar {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border: 1px solid var(--ink);
+  box-shadow: 0 1px 0 var(--ice-bevel);
+  background: var(--bg-frost);
+}
+
+.book-tab-btn {
+  background: transparent;
+  border: none;
+  border-right: 1px solid var(--rule-mid);
+  padding: 12px 14px;
+  text-align: left;
+  cursor: pointer;
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  position: relative;
+  transition: background-color 0.14s ease;
+}
+
+.book-tab-btn:last-child {
+  border-right: none;
+}
+
+.book-tab-btn:hover {
+  background-color: var(--bg-frost-hover);
+}
+
+.book-tab-btn.active {
+  background-color: var(--ink);
+  color: var(--ink-light);
+}
+
+.book-tab-code {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  opacity: 0.72;
+}
+
+.book-tab-name {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.book-tab-cnt {
+  position: absolute;
+  top: 11px;
+  right: 12px;
+  font-family: var(--font-serif);
+  font-size: 17px;
+  opacity: 0.85;
+}
+
+.vocab-book-meta-strip {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 10px 2px 18px;
+  font-size: 12.5px;
+  color: var(--ink-muted);
 }
 
 .vocab-caliper-strip {
@@ -1462,7 +1589,7 @@ ins.redpen-ins {
 }
 
 .inline-input {
-  width: 170px;
+  width: 190px;
   padding: 5px 9px;
   font-size: 13px;
 }
@@ -1474,19 +1601,29 @@ ins.redpen-ins {
 
 .vocab-row {
   display: grid;
-  grid-template-columns: 200px minmax(0, 1fr) 150px 110px;
-  gap: 16px;
-  align-items: baseline;
-  padding: 12px 6px;
+  grid-template-columns: 230px minmax(0, 1fr) 236px;
+  gap: 20px;
+  align-items: start;
+  padding: 16px 8px;
   border-bottom: 1px solid var(--rule);
   box-shadow: 0 1px 0 var(--ice-bevel);
 }
 
 .vocab-en-cell {
   font-family: var(--font-serif);
-  font-size: 16.5px;
+  font-size: 18px;
   font-weight: 600;
   color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.vocab-word-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
 }
 
 .vocab-phonetic-sub {
@@ -1494,12 +1631,93 @@ ins.redpen-ins {
   font-size: 11.5px;
   font-weight: 400;
   color: var(--ink-muted);
-  margin-left: 6px;
+}
+
+.vocab-tag-chip {
+  display: inline-block;
+  align-self: flex-start;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--ink-muted);
+  border: 1px solid var(--rule-mid);
+  padding: 0 5px;
+  margin-top: 2px;
+}
+
+/* 原生喇叭 SVG 朗读按钮（零 Emoji，硬朗线框） */
+.speaker-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  background: var(--bg-frost);
+  border: 1px solid var(--rule-mid);
+  padding: 2px 6px;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  cursor: pointer;
+  vertical-align: middle;
+  transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.speaker-btn:hover {
+  background-color: var(--ink);
+  color: var(--ink-light);
+  border-color: var(--ink);
+}
+
+.speaker-svg {
+  width: 12px;
+  height: 12px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.8;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+  flex-shrink: 0;
 }
 
 .vocab-zh-cell {
-  font-size: 13.5px;
+  font-size: 14px;
   color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.vocab-pos-badge {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--ink-muted);
+  margin-right: 6px;
+}
+
+.vocab-ai-note {
+  font-size: 12.5px;
+  color: var(--pine);
+  border-left: 2px solid var(--pine);
+  background: rgba(216, 236, 229, 0.45);
+  padding: 4px 9px;
+  line-height: 1.55;
+}
+
+.vocab-ex-block {
+  padding-top: 5px;
+  border-top: 1px dotted var(--rule);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.vocab-ex-en {
+  font-family: var(--font-serif);
+  color: var(--ink);
+}
+
+.vocab-ex-zh {
+  font-size: 12px;
+  color: var(--ink-muted);
+  margin-top: 2px;
 }
 
 .masked-text {
@@ -1516,6 +1734,61 @@ ins.redpen-ins {
   background: var(--bg-frost-hover);
 }
 
+.vocab-right-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+/* 三态记忆状态标记：认识 / 模糊 / 需复习 */
+.mem-status-group {
+  display: inline-grid;
+  grid-template-columns: repeat(3, 1fr);
+  border: 1px solid var(--rule-mid);
+  background: var(--bg-frost);
+  width: 100%;
+}
+
+.mem-status-btn {
+  background: transparent;
+  border: none;
+  border-right: 1px solid var(--rule);
+  padding: 5px 6px;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  color: var(--ink-muted);
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.mem-status-btn:last-child {
+  border-right: none;
+}
+
+.mem-status-btn:hover {
+  background-color: var(--bg-frost-hover);
+  color: var(--ink);
+}
+
+.mem-status-btn.active-known {
+  background-color: var(--pine);
+  color: var(--ink-light);
+  font-weight: 600;
+}
+
+.mem-status-btn.active-fuzzy {
+  background-color: #536878;
+  color: var(--ink-light);
+  font-weight: 600;
+}
+
+.mem-status-btn.active-review {
+  background-color: var(--rust);
+  color: var(--ink-light);
+  font-weight: 600;
+}
+
 .vocab-due-cell {
   font-family: var(--font-mono);
   font-size: 11px;
@@ -1529,6 +1802,7 @@ ins.redpen-ins {
 .vocab-ops-cell {
   display: flex;
   justify-content: flex-end;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
@@ -2151,9 +2425,26 @@ ins.redpen-ins {
     grid-template-columns: 1fr;
   }
 
+  .vocab-books-bar {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .book-tab-btn:nth-child(2) {
+    border-right: none;
+  }
+
+  .book-tab-btn:nth-child(1),
+  .book-tab-btn:nth-child(2) {
+    border-bottom: 1px solid var(--rule-mid);
+  }
+
   .vocab-row {
     grid-template-columns: 1fr;
-    gap: 6px;
+    gap: 10px;
+  }
+
+  .vocab-right-col {
+    align-items: flex-start;
   }
 
   .vocab-ops-cell {

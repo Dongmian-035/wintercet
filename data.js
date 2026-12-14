@@ -496,18 +496,26 @@
     }
   ];
 
-  /* ==================== CET-4 / CET-6 听力模拟套题 (共 4 篇) ==================== */
+  /* ==========================================================================
+     CET-4 标准真题题库 (5 篇：涵盖短篇新闻 News Report、长对话 Long Conversation、篇章理解 Passage)
+     + CET-6 进阶听力题库 (2 篇)
+     说明：若配置了 audioUrl（如 "./audio/cet4-01.mp3"），播放器自动优先使用 HTML5 <audio> 加载；
+          若 audioUrl 为空（或本地音频不存在），自动降级为 Web Speech TTS，且长对话按说话人角色自动分配男/女音色交替朗读。
+     ========================================================================== */
   var LISTENINGS = [
+    /* ---------- CET-4 No.01 // 短篇新闻 News Report ---------- */
     {
       id: "cet4-ls-01",
       level: "CET-4",
       no: "01",
-      type: "NEWS REPORT // 新闻报道",
+      category: "News Report",
+      type: "NEWS REPORT // 短篇新闻",
       title: "北极全球种子库地下扩建工程",
       audioUrl: "",
       transcript: [
         {
           id: "s1",
+          speaker: "narrator",
           start: 0,
           end: 7,
           en: "Engineers in Norway have completed a major underground expansion of the Svalbard Global Seed Vault deep inside the Arctic Circle.",
@@ -515,6 +523,7 @@
         },
         {
           id: "s2",
+          speaker: "narrator",
           start: 7,
           end: 15,
           en: "Built into a frozen mountainside, the vault serves as an emergency backup for global agriculture against climate catastrophes and plant diseases.",
@@ -522,6 +531,7 @@
         },
         {
           id: "s3",
+          speaker: "narrator",
           start: 15,
           end: 23,
           en: "Unusually warm Arctic summers in recent years caused melting snow to enter the outer access tunnel, prompting authorities to reinforce its waterproof structure.",
@@ -529,6 +539,7 @@
         },
         {
           id: "s4",
+          speaker: "narrator",
           start: 23,
           end: 31,
           en: "The newly upgraded facility adds two cooling chambers capable of maintaining a constant temperature of minus eighteen degrees Celsius.",
@@ -536,6 +547,7 @@
         },
         {
           id: "s5",
+          speaker: "narrator",
           start: 31,
           end: 39,
           en: "Last week, over thirty thousand new seed samples from twenty-three research institutes arrived, including drought-tolerant wheat and wild rice varieties.",
@@ -543,6 +555,7 @@
         },
         {
           id: "s6",
+          speaker: "narrator",
           start: 39,
           end: 46,
           en: "Researchers emphasize that preserving diverse crop genetics today is essential to securing food supplies for future generations.",
@@ -564,8 +577,8 @@
           evidenceSentenceId: "s2",
           explanation: "原文第 2 句指出该库作为全球农业应对气候灾难和植物病害的应急备份（emergency backup for global agriculture）。",
           demoAiAnalysis: {
-            synonymMap: "原文 serves as an emergency backup for global agriculture against climate catastrophes <-> 正确项 B: safeguard backup crop seeds against global crises（emergency backup 同义替换为 backup；catastrophes 概括为 global crises）。",
-            distractorAnalysis: "A 项 commercial fertilizers 无中生有；C 项 export 偷换概念（实为接收各机构寄存样本）；D 项借首句 Engineers 制造表层词汇干扰。"
+            synonymMap: "原文 serves as an emergency backup for global agriculture against climate catastrophes <-> 正确项 B: safeguard backup crop seeds against global crises。",
+            distractorAnalysis: "A 项 commercial fertilizers 无中生有；C 项 export 偷换概念；D 项借首句 Engineers 制造表层词汇干扰。"
           }
         },
         {
@@ -582,8 +595,8 @@
           evidenceSentenceId: "s3",
           explanation: "原文第 3 句明确提到异常温暖的夏季导致融雪进入外部通道（caused melting snow to enter the outer access tunnel）。",
           demoAiAnalysis: {
-            synonymMap: "原文 melting snow to enter the outer access tunnel <-> 正确项 C: Melting snow seeped in（enter 同义替换为 seeped in）。",
-            distractorAnalysis: "D 项借第 4 句 cooling chambers 嫁接因果，原文并未提及耗电量过大；A、B 均属未提及干扰。"
+            synonymMap: "原文 melting snow to enter the outer access tunnel <-> 正确项 C: Melting snow seeped in。",
+            distractorAnalysis: "D 项借第 4 句 cooling chambers 嫁接因果，原文并未提及耗电量过大。"
           }
         },
         {
@@ -601,21 +614,142 @@
           explanation: "原文第 5 句指出上周有来自 23 家研究机构的逾 30,000 份种子样本运抵。",
           demoAiAnalysis: {
             synonymMap: "原文 over thirty thousand new seed samples from twenty-three research institutes <-> 正确项 A 数字与主体完全吻合。",
-            distractorAnalysis: "B 项故意提取原文数字 Twenty-three 偷换修饰对象（原文修饰 research institutes 而非 robots），属典型数字张冠李戴陷阱。"
+            distractorAnalysis: "B 项故意提取原文数字 Twenty-three 偷换修饰对象（属典型数字张冠李戴陷阱）。"
           }
         }
       ]
     },
+
+    /* ---------- CET-4 No.02 // 短篇新闻 News Report ---------- */
     {
       id: "cet4-ls-02",
       level: "CET-4",
       no: "02",
-      type: "CONVERSATION // 长对话",
+      category: "News Report",
+      type: "NEWS REPORT // 短篇新闻",
+      title: "荷兰城市启用太阳能发电自行车道",
+      audioUrl: "",
+      transcript: [
+        {
+          id: "s1",
+          speaker: "narrator",
+          start: 0,
+          end: 7,
+          en: "Transportation authorities in the Netherlands have unveiled a two-kilometer solar-powered bicycle lane connecting two suburban commuter towns.",
+          zh: "荷兰交通部门近日启用了一条长两公里、连接两座郊区通勤城镇的太阳能发电自行车道。"
+        },
+        {
+          id: "s2",
+          speaker: "narrator",
+          start: 7,
+          end: 15,
+          en: "Unlike conventional rooftop panels, the bike path is paved with concrete modules embedded with solar cells and coated in non-slip tempered glass.",
+          zh: "与传统的屋顶太阳能板不同，这条自行车道由嵌有太阳能电池并覆有防滑钢化玻璃的混凝土模块铺设而成。"
+        },
+        {
+          id: "s3",
+          speaker: "narrator",
+          start: 15,
+          end: 23,
+          en: "Electricity generated during daylight hours powers nearby street lamps, traffic signals, and public charging stations for electric bicycles.",
+          zh: "白天产生的电力可为附近的路灯、交通信号灯以及电动自行车公共充电站供电。"
+        },
+        {
+          id: "s4",
+          speaker: "narrator",
+          start: 23,
+          end: 31,
+          en: "During its first six months of trial operation, the lane exceeded engineering expectations by producing enough clean energy to supply forty households.",
+          zh: "在试运行的前六个月里，该车道表现超出工程预期，产出的清洁能源足以满足四十户家庭的用电需求。"
+        },
+        {
+          id: "s5",
+          speaker: "narrator",
+          start: 31,
+          end: 39,
+          en: "Critics initially worried about high construction costs and winter snow coverage, yet built-in heating wires kept the surface ice-free during frosty mornings.",
+          zh: "批评人士起初担忧建设成本高昂及冬季积雪覆盖问题，但内置加热丝使路面在霜冻清晨保持无冰状态。"
+        },
+        {
+          id: "s6",
+          speaker: "narrator",
+          start: 39,
+          end: 46,
+          en: "Officials plan to utilize similar solar paving on bus stops and campus walkways where rooftop space is limited.",
+          zh: "有关部门计划在屋顶空间有限的公交站台和大学校园步道推广类似的太阳能铺装技术。"
+        }
+      ],
+      questions: [
+        {
+          id: "cet4-ls-02-q1",
+          no: 1,
+          prompt: "What makes the surface of the new solar bicycle lane safe for cyclists?",
+          options: {
+            A: "It is covered with soft recycled rubber.",
+            B: "It is coated with non-slip tempered glass.",
+            C: "It blocks rain with an overhead plastic roof.",
+            D: "It restricts riding speed to ten kilometers per hour."
+          },
+          answer: "B",
+          evidenceSentenceId: "s2",
+          explanation: "原文第 2 句指出混凝土模块嵌有太阳能电池，表面涂覆了防滑钢化玻璃（coated in non-slip tempered glass）。",
+          demoAiAnalysis: {
+            synonymMap: "原文 coated in non-slip tempered glass <-> 正确项 B 原词精准对应。",
+            distractorAnalysis: "C 项借第 2 句 rooftop panels 反向捏造顶棚，原文恰恰强调无需占用屋顶。"
+          }
+        },
+        {
+          id: "cet4-ls-02-q2",
+          no: 2,
+          prompt: "How did the solar bike path perform during its six-month trial?",
+          options: {
+            A: "It generated more electricity than engineers had anticipated.",
+            B: "It cracked repeatedly under heavy delivery trucks.",
+            C: "It failed to operate during cloudy autumn weeks.",
+            D: "It reduced local bus fares by forty percent."
+          },
+          answer: "A",
+          evidenceSentenceId: "s4",
+          explanation: "原文第 4 句指出试运行前六个月发电量超出工程预期（exceeded engineering expectations）。",
+          demoAiAnalysis: {
+            synonymMap: "原文 exceeded engineering expectations by producing enough clean energy <-> 正确项 A: generated more electricity than engineers had anticipated（exceeded expectations = more than anticipated）。",
+            distractorAnalysis: "D 项将原文数字 forty households（四十户家庭）偷换为 forty percent（百分之四十）。"
+          }
+        },
+        {
+          id: "cet4-ls-02-q3",
+          no: 3,
+          prompt: "How does the lane handle frost and snow on cold winter mornings?",
+          options: {
+            A: "Volunteers sweep the glass panels every two hours.",
+            B: "Chemical salt is sprayed automatically at dawn.",
+            C: "Internal heating wires prevent ice from forming on the path.",
+            D: "The lane closes to the public from December to February."
+          },
+          answer: "C",
+          evidenceSentenceId: "s5",
+          explanation: "原文第 5 句说明内置加热丝（built-in heating wires）使路面在结霜清晨保持无冰。",
+          demoAiAnalysis: {
+            synonymMap: "原文 built-in heating wires kept the surface ice-free <-> 正确项 C: Internal heating wires prevent ice from forming（built-in = internal，kept ice-free = prevent ice from forming）。",
+            distractorAnalysis: "A、B、D 均为常见冬季除雪常识臆测，与原文技术方案不符。"
+          }
+        }
+      ]
+    },
+
+    /* ---------- CET-4 No.03 // 长对话 Long Conversation (男女交替音色) ---------- */
+    {
+      id: "cet4-ls-03",
+      level: "CET-4",
+      no: "03",
+      category: "Long Conversation",
+      type: "LONG CONVERSATION // 长对话",
       title: "城市社区夜间静音图书馆试点",
       audioUrl: "",
       transcript: [
         {
           id: "s1",
+          speaker: "female",
           start: 0,
           end: 7,
           en: "Woman: Have you noticed that the municipal library branch near the subway station stays lit until midnight now?",
@@ -623,6 +757,7 @@
         },
         {
           id: "s2",
+          speaker: "male",
           start: 7,
           end: 15,
           en: "Man: Yes, I went there on Tuesday evening. It is part of a three-month pilot program offering quiet study desks for commuters and young professionals.",
@@ -630,6 +765,7 @@
         },
         {
           id: "s3",
+          speaker: "female",
           start: 15,
           end: 22,
           en: "Woman: Does it require an annual membership fee to reserve a seat after eight p.m.?",
@@ -637,6 +773,7 @@
         },
         {
           id: "s4",
+          speaker: "male",
           start: 22,
           end: 30,
           en: "Man: Not at all. Admission is completely free, though visitors must scan their digital reader card and book a desk two hours in advance.",
@@ -644,6 +781,7 @@
         },
         {
           id: "s5",
+          speaker: "female",
           start: 30,
           end: 38,
           en: "Woman: That sounds practical. Studying at home can be distracting, while coffee shops are often too noisy and expensive in the evening.",
@@ -651,6 +789,7 @@
         },
         {
           id: "s6",
+          speaker: "male",
           start: 38,
           end: 46,
           en: "Man: Exactly. To keep operating costs low, late-night borrowing counters are closed, and automated self-service kiosks handle book returns.",
@@ -659,7 +798,7 @@
       ],
       questions: [
         {
-          id: "cet4-ls-02-q1",
+          id: "cet4-ls-03-q1",
           no: 1,
           prompt: "Who is the late-night library pilot program mainly designed to serve?",
           options: {
@@ -677,7 +816,7 @@
           }
         },
         {
-          id: "cet4-ls-02-q2",
+          id: "cet4-ls-03-q2",
           no: 2,
           prompt: "What must visitors do to use a desk during the late-night hours?",
           options: {
@@ -691,11 +830,11 @@
           explanation: "第 4 句说明入馆免费，但必须使用电子读者卡提前两小时预约座位。",
           demoAiAnalysis: {
             synonymMap: "原文 book a desk two hours in advance <-> 正确项 B: Reserve a seat two hours ahead（book = reserve，in advance = ahead）。",
-            distractorAnalysis: "A 项利用女士提问中的 membership fee 设陷，被男士用 Not at all. Admission is completely free 直接否定。"
+            distractorAnalysis: "A 项利用女士提问中的 membership fee 设陷，被男士用 Not at all 直接否定。"
           }
         },
         {
-          id: "cet4-ls-02-q3",
+          id: "cet4-ls-03-q3",
           no: 3,
           prompt: "How does the library branch keep its evening operating expenses low?",
           options: {
@@ -708,8 +847,258 @@
           evidenceSentenceId: "s6",
           explanation: "第 6 句说明为降低运营成本，夜间人工柜台关闭，由自助机（automated self-service kiosks）处理归还。",
           demoAiAnalysis: {
-            synonymMap: "原文 late-night borrowing counters are closed, and automated self-service kiosks handle book returns <-> 正确项 C（expenses 同义替换 costs）。",
+            synonymMap: "原文 late-night borrowing counters are closed, and automated self-service kiosks handle book returns <-> 正确项 C。",
             distractorAnalysis: "A、B、D 均为主观臆测的省钱方式，原文未提及。"
+          }
+        }
+      ]
+    },
+
+    /* ---------- CET-4 No.04 // 长对话 Long Conversation (男女交替音色) ---------- */
+    {
+      id: "cet4-ls-04",
+      level: "CET-4",
+      no: "04",
+      category: "Long Conversation",
+      type: "LONG CONVERSATION // 长对话",
+      title: "大学生暑期博物馆策展实习申请",
+      audioUrl: "",
+      transcript: [
+        {
+          id: "s1",
+          speaker: "male",
+          start: 0,
+          end: 7,
+          en: "Man: Hi Clara, I heard you just came back from an interview at the City Museum. Did you apply for a tour guide position?",
+          zh: "男：嗨，克拉拉，听说你刚从市博物馆面试回来。你申请的是讲解员岗位吗？"
+        },
+        {
+          id: "s2",
+          speaker: "female",
+          start: 7,
+          end: 15,
+          en: "Woman: Actually, I applied for their summer curatorial internship in the ancient ceramics department, mainly assisting with bilingual exhibition labels.",
+          zh: "女：其实我申请的是他们古代陶瓷部的暑期策展实习生，主要协助撰写双语展品说明牌。"
+        },
+        {
+          id: "s3",
+          speaker: "male",
+          start: 15,
+          end: 22,
+          en: "Man: That fits your history major so well! Were there many candidates competing for the internship?",
+          zh: "男：那太契合你的历史专业了！竞争这个实习岗位的应聘者多吗？"
+        },
+        {
+          id: "s4",
+          speaker: "female",
+          start: 22,
+          end: 30,
+          en: "Woman: Over sixty students submitted applications before the deadline, and twelve of us were shortlisted for today's practical translation test.",
+          zh: "女：截止日期前有六十多名学生提交了申请，我们十二个人入围了今天的现场实操翻译测试。"
+        },
+        {
+          id: "s5",
+          speaker: "male",
+          start: 30,
+          end: 37,
+          en: "Man: Does the museum provide campus accommodation or a daily meal allowance during July and August?",
+          zh: "男：七八月份实习期间，博物馆提供住宿或者每日餐补吗？"
+        },
+        {
+          id: "s6",
+          speaker: "female",
+          start: 37,
+          end: 45,
+          en: "Woman: They don't offer dormitories, so I'll stay in my campus dorm, but interns receive free cafeteria lunches, transit subsidies, and an official certificate.",
+          zh: "女：他们不提供宿舍，所以我会住在学校宿舍里；不过实习生有免费员工食堂午餐、交通补贴以及官方实习证书。"
+        },
+        {
+          id: "s7",
+          speaker: "male",
+          start: 45,
+          end: 51,
+          en: "Man: When will you find out the final result?",
+          zh: "男：你什么时候能知道最终录取结果？"
+        },
+        {
+          id: "s8",
+          speaker: "female",
+          start: 51,
+          end: 58,
+          en: "Woman: The department supervisor promised to send email notifications before next Wednesday afternoon so admitted interns can attend Friday's orientation.",
+          zh: "女：部门主管承诺在下周三下午前发送邮件通知，以便录取的实习生参加周五的岗前培训。"
+        }
+      ],
+      questions: [
+        {
+          id: "cet4-ls-04-q1",
+          no: 1,
+          prompt: "What will Clara mainly help with if she gets the museum internship?",
+          options: {
+            A: "Selling souvenir brochures at the ticket office.",
+            B: "Repairing broken bronze statues in the laboratory.",
+            C: "Preparing bilingual descriptions for ceramic exhibits.",
+            D: "Inspecting security cameras in the underground vault."
+          },
+          answer: "C",
+          evidenceSentenceId: "s2",
+          explanation: "女士在第 2 句说明她申请的是古代陶瓷部策展实习，主要协助撰写双语展品标签（bilingual exhibition labels）。",
+          demoAiAnalysis: {
+            synonymMap: "原文 ancient ceramics department, mainly assisting with bilingual exhibition labels <-> 正确项 C: Preparing bilingual descriptions for ceramic exhibits（labels = descriptions）。",
+            distractorAnalysis: "男士首句提到的 tour guide 被女士用 Actually 直接纠正，属对话开头常见试探性否定陷阱。"
+          }
+        },
+        {
+          id: "cet4-ls-04-q2",
+          no: 2,
+          prompt: "What benefit will the museum provide to its summer interns?",
+          options: {
+            A: "Free single rooms in a nearby hotel.",
+            B: "Complimentary lunches and public transport subsidies.",
+            C: "Full tuition waivers for the upcoming autumn semester.",
+            D: "Discounted air tickets for overseas field trips."
+          },
+          answer: "B",
+          evidenceSentenceId: "s6",
+          explanation: "第 6 句指出虽然不提供住宿，但实习生享有免费食堂午餐、交通补贴和实习证书。",
+          demoAiAnalysis: {
+            synonymMap: "原文 free cafeteria lunches, transit subsidies <-> 正确项 B: Complimentary lunches and public transport subsidies（free = complimentary，transit = public transport）。",
+            distractorAnalysis: "A 项与原文 They don't offer dormitories 相反。"
+          }
+        },
+        {
+          id: "cet4-ls-04-q3",
+          no: 3,
+          prompt: "Why will the museum send admission emails before next Wednesday afternoon?",
+          options: {
+            A: "So selected interns can join the orientation session on Friday.",
+            B: "Because the museum building will close for roof maintenance.",
+            C: "So candidates have time to mail back paper receipts.",
+            D: "Because university final exams start on Thursday morning."
+          },
+          answer: "A",
+          evidenceSentenceId: "s8",
+          explanation: "末句说明下周三前发邮件是为了让录取者参加周五的迎新岗前培训（attend Friday's orientation）。",
+          demoAiAnalysis: {
+            synonymMap: "原文 so admitted interns can attend Friday's orientation <-> 正确项 A: So selected interns can join the orientation session on Friday（admitted = selected，attend = join）。",
+            distractorAnalysis: "B、C、D 均为无原文依据的因果干扰。"
+          }
+        }
+      ]
+    },
+
+    /* ---------- CET-4 No.05 // 篇章理解 Passage ---------- */
+    {
+      id: "cet4-ls-05",
+      level: "CET-4",
+      no: "05",
+      category: "Passage",
+      type: "PASSAGE // 篇章理解",
+      title: "近海海草床生态修复与蓝碳固存",
+      audioUrl: "",
+      transcript: [
+        {
+          id: "s1",
+          speaker: "narrator",
+          start: 0,
+          end: 8,
+          en: "When people think of natural carbon sinks, tropical rainforests usually come to mind first, yet underwater seagrass meadows are far more efficient per square meter.",
+          zh: "当人们想到天然碳汇时，脑海中首先浮现的往往是热带雨林，然而按每平方米计算，水下海草床的固碳效率要高得多。"
+        },
+        {
+          id: "s2",
+          speaker: "narrator",
+          start: 8,
+          end: 16,
+          en: "Growing in shallow coastal waters, seagrass captures carbon dioxide through photosynthesis and locks it deep inside oxygen-poor seabed sediments for centuries.",
+          zh: "海草生长在浅海沿岸水域，通过光合作用捕获二氧化碳，并将其封存在缺氧的海底沉积物深处长达数百年。"
+        },
+        {
+          id: "s3",
+          speaker: "narrator",
+          start: 16,
+          end: 24,
+          en: "Beyond storing carbon, dense seagrass blades slow down coastal currents, trapping floating microplastics and providing safe nurseries for young fish.",
+          zh: "除了储存碳之外，茂密的海草叶片还能减缓近海水流，拦截漂浮的微塑料，并为幼鱼提供安全的育幼栖息地。"
+        },
+        {
+          id: "s4",
+          speaker: "narrator",
+          start: 24,
+          end: 32,
+          en: "Over the past half-century, however, nearly a third of global seagrass habitats have dwindled due to coastal dredging, chemical runoff, and boat anchors.",
+          zh: "然而在过去半个世纪里，受海岸疏浚、化学径流和船锚拖拽影响，全球近三分之一的海草栖息地已经萎缩。"
+        },
+        {
+          id: "s5",
+          speaker: "narrator",
+          start: 32,
+          end: 40,
+          en: "To reverse this decline, marine biologists have developed biodegradable hemp-fiber bags filled with sand and seagrass seeds that divers can place directly onto the sea floor.",
+          zh: "为扭转这一衰退趋势，海洋生物学家研发了装满沙子和海草种子的可生物降解麻纤维袋，潜水员可将其直接布设在海底。"
+        },
+        {
+          id: "s6",
+          speaker: "narrator",
+          start: 40,
+          end: 48,
+          en: "The weighted bags prevent ocean waves from washing the seeds away until strong roots take hold, boosting seedling survival rates threefold.",
+          zh: "加重的麻袋能防止海浪在根系扎稳前冲走种子，从而将幼苗存活率提高了三倍。"
+        }
+      ],
+      questions: [
+        {
+          id: "cet4-ls-05-q1",
+          no: 1,
+          prompt: "How do underwater seagrass meadows compare with tropical rainforests according to the passage?",
+          options: {
+            A: "They cover ten times more surface area on Earth.",
+            B: "They store carbon much more efficiently per unit area.",
+            C: "They require warmer temperatures all year round.",
+            D: "They attract far more international eco-tourists."
+          },
+          answer: "B",
+          evidenceSentenceId: "s1",
+          explanation: "首句对比热带雨林与海草床，指出海草床按每平方米计算固碳效率高得多（far more efficient per square meter）。",
+          demoAiAnalysis: {
+            synonymMap: "原文 far more efficient per square meter <-> 正确项 B: store carbon much more efficiently per unit area（per square meter = per unit area）。",
+            distractorAnalysis: "A 项偷换了面积与单位面积效率的概念。"
+          }
+        },
+        {
+          id: "cet4-ls-05-q2",
+          no: 2,
+          prompt: "What has caused nearly one-third of global seagrass habitats to shrink?",
+          options: {
+            A: "Sudden volcanic eruptions on the ocean floor.",
+            B: "Excessive harvesting of seagrass for human food.",
+            C: "Coastal dredging, chemical pollution, and boat anchors.",
+            D: "A sharp rise in wild shark populations."
+          },
+          answer: "C",
+          evidenceSentenceId: "s4",
+          explanation: "第 4 句指出海岸疏浚、化学径流污染和船锚破坏导致全球近三分之一海草栖息地萎缩。",
+          demoAiAnalysis: {
+            synonymMap: "原文 dwindled due to coastal dredging, chemical runoff, and boat anchors <-> 正确项 C（dwindled 同义替换题干 shrink，runoff 对应 pollution）。",
+            distractorAnalysis: "A、B、D 均未在原文提及。"
+          }
+        },
+        {
+          id: "cet4-ls-05-q3",
+          no: 3,
+          prompt: "Why do marine biologists put sand and seagrass seeds inside biodegradable bags?",
+          options: {
+            A: "To keep waves from sweeping the seeds away before roots grow.",
+            B: "To float the seeds across the ocean to distant islands.",
+            C: "To change the color of shallow coastal water.",
+            D: "To feed hungry crabs during the winter months."
+          },
+          answer: "A",
+          evidenceSentenceId: "s6",
+          explanation: "末句说明配重沙袋能防止海浪在海草生根前将种子冲走（prevent ocean waves from washing the seeds away until strong roots take hold）。",
+          demoAiAnalysis: {
+            synonymMap: "原文 prevent ocean waves from washing the seeds away until strong roots take hold <-> 正确项 A: keep waves from sweeping the seeds away before roots grow。",
+            distractorAnalysis: "B 项 float 与原文 weighted bags（配重沉底袋）语义完全相反。"
           }
         }
       ]
